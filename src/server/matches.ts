@@ -1,0 +1,340 @@
+import {WebSocket,WebSocketServer} from 'ws';
+import {randomInt} from 'node:crypto';
+import * as T from 'three';
+import {armorDrops,collectArmor} from '../client/armor.ts';
+import {halfX,halfZ} from '../client/arena.ts';
+import {lifts,launcher,rocket,advanceRocket,blastDirection,impulse,type Rocket} from '../client/rockets.ts';
+import {damage} from '../client/combat.ts';
+import {catches,towTarget} from '../client/grab.ts';
+import {chooseArena,solids,pads,spawns,type Arena} from '../client/arena.ts';
+import {createPlayer,move,tick,type Player} from '../client/motion.ts';
+import {roster,claw,mount,reach,type Character} from '../client/characters.ts';
+import {connect,loadout,refill,reload,updateCombat,shotDamage} from '../client/combat.ts';
+
+function fighter(ws:WebSocket){
+  return {ws,hero:'cadete' as Character,vote:null as Arena|null,pos:new T.Vector3(),state:loadout(),wins:0,
+    hook:null as null|{ray:T.Ray,last:number,length:number,limit:number,caught:number},
+    slash:null as null|{start:number,second:boolean,body:Player,steps:number},
+    rockets:0,nextRocket:0,revision:0,stun:0,q:0,ride:0,dodge:0,ramUntil:0,poseAt:0};
+}
+type Fighter=ReturnType<typeof fighter>;
+type Duel={pair:Fighter[],phase:'pick'|'round'|'break'|'done',round:number,until:number,map:Arena,
+  started:number,armor:ReturnType<typeof armorDrops>,tracks:ReturnType<typeof lifts>,walls:T.Box3[],blocks:typeof solids,serial:number,
+  flying:{id:number,r:Rocket,target:Fighter,last:number}[]};
+const maps=new Map<Arena,T.Box3[]>();
+const terrain=new Map<Arena,{blocks:typeof solids,pads:typeof pads}>();
+for(const name of ['caldera','faro'] as const){
+  chooseArena(name);
+  terrain.set(name,{blocks:solids.slice(),pads:pads.slice()});
+  maps.set(name,solids.map(b=>new T.Box3(new T.Vector3(b.x-b.w/2,b.base,b.z-b.d/2),new T.Vector3(b.x+b.w/2,b.top,b.z+b.d/2))));
+}
+function send(p:Fighter,data:object){
+  if(p.ws.readyState===WebSocket.OPEN)p.ws.send(JSON.stringify(data));
+}
+function both(m:Duel,data:object){for(const player of m.pair)send(player,data)}
+function vitals(m:Duel){
+  both(m,{type:'hp',hp:m.pair.map(f=>f.state.player),armor:m.pair.map(f=>f.state.armor)});
+}
+function vec(a:unknown):a is number[]{
+  return Array.isArray(a)&&a.length===3&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<100);
+}
+export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
+  const rooms=new Map<string,Fighter>(),active=new Map<Fighter,Duel>();
+  let waiting:Fighter|undefined;
+  function pair(a:Fighter,b:Fighter){
+    const m:Duel={pair:[a,b],phase:'pick',round:0,until:Date.now()+90000,map:'faro',
+      started:0,armor:[],tracks:[],walls:[],blocks:[],serial:0,flying:[]};
+    for(const p of m.pair)active.set(p,m);
+    both(m,{type:'pick'});
+  }
+  function start(m:Duel){
+    m.phase='round';m.round++;m.until=Date.now()+roundMs;
+    m.started=(m.until-roundMs)*.001;m.tracks=lifts(m.map);m.flying=[];
+    m.armor=armorDrops(m.map);
+    m.walls=maps.get(m.map)!.concat(m.tracks.map(l=>l.box));
+    m.blocks=terrain.get(m.map)!.blocks.concat(m.tracks.map(l=>l.block));
+    m.pair.forEach((p,i)=>{
+      const side=(i+m.round-1)%2,s=spawns[side];
+      p.pos.set(s.x,s.y,s.z);
+      p.hook=null;p.revision=0;
+      p.rockets=p.nextRocket=0;
+      p.state=loadout(p.hero==='tocon',p.hero==='anarcogato');
+      p.slash=null;p.q=p.ride=p.stun=p.ramUntil=p.dodge=p.poseAt=0;
+      send(p,{type:'round',index:i,side,heroes:m.pair.map(a=>a.hero),map:m.map,round:m.round,score:m.pair.map(a=>a.wins),ms:roundMs});
+    });
+  }
+  function finish(m:Duel){
+    if(m.phase!=='round')return;
+    const hp=m.pair.map(p=>p.state.player);
+    const winner=hp[0]===hp[1]?-1:hp[0]>hp[1]?0:1;
+    if(winner>=0)m.pair[winner].wins++;
+    m.phase=m.round===5?'done':'break';m.until=Date.now()+pauseMs;
+    both(m,{type:'result',winner,hp,round:m.round,score:m.pair.map(p=>p.wins),final:m.phase==='done'});
+    if(m.phase==='done')for(const p of m.pair)active.delete(p);
+  }
+  function leave(p:Fighter){
+    if(waiting===p)waiting=undefined;
+    for(const [code,host] of rooms)if(host===p)rooms.delete(code);
+    const m=active.get(p);
+    if(m)for(const other of m.pair){
+      active.delete(other);
+      if(p!==other)send(other,{type:'exit',message:'El rival se desconectó.'});
+    }
+  }
+  function advanceHook(m:Duel,p:Fighter,rival:Fighter,now:number){
+    const h=p.hook;
+    if(!h)return;
+    const walls=m.walls,dt=now-h.last;
+    h.last=now;
+    if(!h.caught){
+      const from=h.length;
+      h.length=Math.min(h.limit,from+dt*reach.speed);
+      if(!catches(h.ray,from,h.length,rival.pos,walls,true)){
+        if(h.length>=h.limit)p.hook=null;
+        return;
+      }
+      h.caught=now;rival.hook=null;rival.ramUntil=0;rival.revision++;
+      p.state.rival=rival.state.player;
+      connect(p.state,now,'skill',0);
+      send(p,{type:'impact',critical:false,combo:p.state.combo});
+    }
+    const done=now-h.caught>1.4||towTarget(rival.pos,p.pos,now===h.caught?0:dt,walls,true);
+    rival.stun=now+.4;
+    const pos=rival.pos.toArray();
+    send(rival,{type:'drag',pos,done,revision:rival.revision});
+    send(p,{type:'grip',pos,done});
+    if(done)p.hook=null;
+  }
+  function advanceSlash(m:Duel,p:Fighter,rival:Fighter,now:number){
+    const s=p.slash;
+    if(!s||m.phase!=='round')return;
+    const age=now-s.start;
+    if(!s.second&&age>=claw.interval){
+      s.second=true;
+      p.state.rival=rival.state.player;
+      connect(p.state,now,'skill',claw.damage,'claw:'+s.start,rival.state);
+      send(rival,{type:'scratch',index:1});
+      vitals(m);
+      if(!rival.state.player)return finish(m);
+    }
+    const flight=age-(claw.launch-claw.first);
+    if(flight<0)return;
+    const body=s.body,arena=terrain.get(m.map)!;
+    // Simulate the initial arc even if the victim's tab is in the background.
+    while((s.steps+1)*tick<=Math.min(.6,flight)){
+      move(body,{x:0,z:0,jump:false,dash:false},m.blocks,arena.pads);
+      s.steps++;
+      if(body.ground)break;
+    }
+    rival.pos.set(body.x,body.y,body.z);
+    const pos=rival.pos.toArray(),done=flight>=.6||body.ground;
+    send(p,{type:'clawPose',pos});
+    send(rival,{type:'drag',claw:true,pos,done,revision:rival.revision,
+      velocity:[body.vx,body.vy,body.vz],flight:body.flight,jumps:body.jumps,ground:body.ground});
+    if(done)p.slash=null;
+  }
+  function advanceWeapons(m:Duel,now:number){
+    const time=now-m.started;
+    for(const l of m.tracks)l.move(time);
+    for(let i=m.flying.length-1;i>=0;i--){
+      const f=m.flying[i],{r,target,id}=f;
+      const result=advanceRocket(r,now-f.last,m.walls,target.pos);
+      f.last=now;
+      both(m,{type:'missile',id,pos:r.pos.toArray(),dir:r.dir.toArray(),result});
+      if(!result)continue;
+      m.flying.splice(i,1);
+      let damaged=false;
+      for(const victim of m.pair){
+        const dir=result==='floor'?blastDirection(r.pos,victim.pos,m.walls):
+          result==='hit'&&victim===target?r.dir:null;
+        if(!dir)continue;
+        damage(victim.state,'player',launcher.damage);
+        victim.ramUntil=0;damaged=true;
+        send(victim,{type:'push',velocity:impulse(dir).toArray()});
+      }
+      if(damaged){
+        vitals(m);
+        if(m.pair.some(p=>!p.state.player))return finish(m);
+      }
+    }
+  }
+  const timer=setInterval(()=>{
+    const now=Date.now();
+    for(const m of new Set(active.values())){
+      if(m.phase==='round'&&now<m.until){
+        const [a,b]=m.pair;
+        advanceWeapons(m,now*.001);
+        if(m.phase!=='round')continue;
+        advanceHook(m,a,b,now*.001);advanceHook(m,b,a,now*.001);
+        advanceSlash(m,a,b,now*.001);advanceSlash(m,b,a,now*.001);
+      }
+      if(now>=m.until){
+        if(m.phase==='round')finish(m);
+        else if(m.phase==='break')start(m);
+        else if(m.phase==='pick'){
+          both(m,{type:'exit',message:'Se agotó el tiempo de selección.'});
+          for(const p of m.pair)active.delete(p);
+        }
+      }
+    }
+  },20);
+  const alive=new WeakSet<WebSocket>();
+  const pulse=setInterval(()=>{
+    for(const ws of wss.clients){
+      if(!alive.has(ws))ws.terminate();
+      else {alive.delete(ws);ws.ping()}
+    }
+  },25000);
+  timer.unref();pulse.unref();
+  wss.once('close',()=>{clearInterval(timer);clearInterval(pulse)});
+  wss.on('connection',ws=>{
+    const p=fighter(ws);
+    alive.add(ws);ws.on('pong',()=>alive.add(ws));
+    ws.on('close',()=>leave(p));ws.on('error',()=>ws.terminate());
+    let entered=false;
+    ws.on('message',raw=>{
+      let d;
+      try{d=JSON.parse(raw.toString())}catch{return}
+      if(!d||typeof d.type!=='string')return;
+      const m=active.get(p);
+      if(!m){
+        if(entered)return;
+        entered=true;
+        if(d.type==='queue'){
+          if(waiting&&waiting.ws.readyState===WebSocket.OPEN){pair(waiting,p);waiting=undefined}
+          else {waiting=p;send(p,{type:'waiting'})}
+        }else if(d.type==='create'){
+          const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let code='';
+          do{code=Array.from({length:7},()=>abc[randomInt(abc.length)]).join('')}while(rooms.has(code));
+          rooms.set(code,p);send(p,{type:'private',code});
+        }else if(d.type==='join'){
+          const host=rooms.get(d.code);
+          if(!host||host.ws.readyState!==WebSocket.OPEN)return send(p,{type:'exit',message:'Código incorrecto o sala ocupada.'});
+          rooms.delete(d.code);pair(host,p);
+        }
+        return;
+      }
+      if(m.phase==='pick'){
+        if(d.type!=='choose'||p.vote||typeof d.hero!=='string'||!Object.hasOwn(roster,d.hero)||!['caldera','faro'].includes(d.map))return;
+        p.hero=d.hero;p.vote=d.map;
+        if(m.pair.every(f=>f.vote)){
+          m.map=m.pair[randomInt(2)].vote!;start(m);
+        }
+        return;
+      }
+      if(m.phase!=='round'||d.round!==m.round)return;
+      if(Date.now()>=m.until)return finish(m);
+      const rival=m.pair[0]===p?m.pair[1]:m.pair[0],now=Date.now()*.001;
+      const walls=m.walls;
+      if(d.type==='pose'&&vec(d.pos)&&Number.isFinite(d.yaw)){
+        if(rival.slash||rival.hook?.caught||(d.revision??0)!==p.revision)return;
+        const [x,y,z]=d.pos;
+        if(Math.abs(x)>halfX||Math.abs(z)>halfZ||y<0||y>42||now-p.poseAt<.016)return;
+        p.poseAt=now;p.pos.set(x,y,z);
+        const time=now-m.started;
+        const spot=collectArmor(m.armor,p.pos,p.state,time);
+        if(spot>=0){
+          both(m,{type:'armor',spot,owner:m.pair.indexOf(p),ready:m.armor[spot].ready});
+          vitals(m);
+        }
+        if(!p.rockets)for(const [index,l] of m.tracks.entries()){
+          if(!l.touch(p.pos,time))continue;
+          l.ready=time+launcher.respawn;p.rockets=launcher.ammo;
+          both(m,{type:'pickup',track:index,owner:m.pair.indexOf(p),ready:l.ready});
+          break;
+        }
+        send(rival,{type:'pose',pos:d.pos,yaw:d.yaw,ride:now<p.ramUntil});return;
+      }
+      if(now<p.stun||rival.slash||rival.hook?.caught||p.hook)return;
+      const state=p.state,eye=p.pos.clone();eye.y+=1.62;
+      const center=rival.pos.clone();center.y+=.94;
+      const delta=center.clone().sub(eye),distance=delta.length();
+      const point=new T.Vector3();
+      function visible(ray:T.Ray,limit:number){
+        return !walls.some(box=>ray.intersectBox(box,point)&&eye.distanceTo(point)<limit);
+      }
+      function hit(base:number,skill=false,id?:string){
+        state.rival=rival.state.player;
+        connect(state,now,skill?'skill':'shot',base,id,rival.state);
+      }
+      if(d.type==='skill'&&state.triple&&vec(d.dir)&&now>=p.q){
+        const dir=new T.Vector3().fromArray(d.dir).normalize();
+        if(!dir.lengthSq())return;
+        const ray=new T.Ray(eye,dir);
+        let limit=reach.range;
+        for(const box of walls)if(ray.intersectBox(box,point))limit=Math.min(limit,eye.distanceTo(point));
+        p.q=now+reach.cooldown-.1;
+        p.hook={ray,last:now,length:0,limit,caught:0};
+        return;
+      }
+      if(d.type==='rocket'){
+        if(!p.rockets||now+.04<p.nextRocket||!vec(d.dir))return;
+        const dir=new T.Vector3().fromArray(d.dir);
+        if(dir.lengthSq()<.001)return;
+        p.nextRocket=Math.max(now,p.nextRocket)+launcher.interval;
+        p.rockets--;
+        m.flying.push({id:++m.serial,r:rocket(eye,dir),target:rival,last:now});
+        send(p,{type:'launched',ammo:p.rockets});
+        send(rival,{type:'flash',empty:p.rockets===0});return;
+      }
+      if(p.rockets&&(d.type==='fire'||d.type==='reload'))return;
+      if(d.type==='reload'){updateCombat(state,now,false);reload(state,now);return}
+      if(d.type==='step'&&state.triple&&now>=p.dodge){p.dodge=now+2.95;refill(state);return}
+      if(d.type==='ride'&&state.triple&&now>=p.ride){
+        p.ride=now+mount.cooldown-.05;p.ramUntil=now+mount.duration+.12;return;
+      }
+      if(d.type==='stop'){p.ramUntil=0;return}
+      let critical=false;
+      if(d.type==='fire'){
+        const scoped=d.scoped===true;
+        if(!Array.isArray(d.dirs)||d.dirs.length!==(state.triple?9:1)||!d.dirs.every(vec))return;
+        // Allow for packet jitter without accelerating the automatic clock.
+        const shotAt=Math.max(now,Math.min(now+.065,Math.max(state.next,state.ready)));
+        if(!updateCombat(state,shotAt,true,scoped))return;
+        send(rival,{type:'flash'});
+        const head=new T.Sphere(rival.pos.clone().add(new T.Vector3(0,1.57,0)),.245);
+        const body=new T.Box3().setFromCenterAndSize(rival.pos.clone().add(new T.Vector3(0,.68,0)),new T.Vector3(.74,1.36,.74));
+        let total=0;
+        for(const a of d.dirs){
+          const ray=new T.Ray(eye,new T.Vector3().fromArray(a).normalize());
+          const h=ray.intersectSphere(head,point)?eye.distanceTo(point):Infinity;
+          const b=ray.intersectBox(body,point)?eye.distanceTo(point):Infinity;
+          if(Math.min(h,b)<110&&visible(ray,Math.min(h,b))){
+            critical ||= h<b;total+=shotDamage(h<b,state.cat&&scoped);
+          }
+        }
+        if(!total)return;
+        hit(total);
+      }else{
+        const ray=new T.Ray(eye,delta.clone().normalize());
+        if(!visible(ray,distance))return;
+        if(d.type==='ram'&&now<p.ramUntil&&distance<2.55){
+          p.ramUntil=0;hit(mount.damage,true);rival.stun=now+mount.stun;
+          send(rival,{type:'force',seconds:mount.stun});
+        }else if(d.type==='skill'&&vec(d.dir)){
+          const dir=new T.Vector3().fromArray(d.dir).normalize();
+          if(state.cat){
+            if(now<p.q)return;
+            p.q=now+claw.cooldown-.1;
+            if(distance>claw.range||dir.dot(delta.normalize())<.55)return;
+            hit(claw.damage,true,'claw:'+now);
+            rival.hook=null;rival.ramUntil=0;rival.revision++;
+            const kick=delta.setY(0);
+            if(kick.lengthSq()<1e-6)kick.copy(dir).setY(0);
+            kick.normalize().multiplyScalar(claw.speed);
+            const body={...createPlayer(),x:rival.pos.x,y:rival.pos.y,z:rival.pos.z,
+              ground:false,coyote:0,vx:kick.x,vy:claw.lift,vz:kick.z,flight:.9,jumps:1};
+            p.slash={start:now,second:false,body,steps:0};
+            send(p,{type:'clawPose',pos:rival.pos.toArray()});
+            send(rival,{type:'drag',claw:true,pos:rival.pos.toArray(),done:false,revision:rival.revision});
+            send(rival,{type:'scratch',index:0});
+          }else return;
+        }else return;
+      }
+      vitals(m);
+      send(p,{type:'impact',critical,combo:state.combo});
+      if(!rival.state.player)finish(m);
+    });
+  });
+}

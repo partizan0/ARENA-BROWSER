@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Faro 07 — Arena Browser</title>
+</head>
+<body class="choosing front">
+  <section id="front">
+    <div class="kicker">◆ &nbsp; DUELO 1V1 &nbsp; / &nbsp; 5 RONDAS</div>
+    <h1>ARENA<br><em>BROWSER</em></h1>
+    <div id="actions">
+      <button class="primary" id="queue">Jugar online <span>❯❯</span></button>
+      <button id="private">Sala privada</button>
+      <button id="practice">Entrenamiento offline</button>
+      <button id="prefs">Ajustes</button>
+    </div>
+    <div id="rooms" hidden>
+      <button class="primary" id="create">Crear sala privada</button>
+      <label for="code">¿Te invitaron? Introduce el código o enlace</label>
+      <input id="code" autocomplete="off" placeholder="Código o enlace" maxlength="512">
+      <button id="join">Unirme</button>
+    </div>
+    <div id="wait" hidden>
+      <h2 id="status"></h2>
+      <div id="invites" hidden>
+        <strong id="roomCode"></strong>
+        <button id="copyCode">Copiar código</button>
+        <input readonly id="link" aria-label="Enlace de invitación">
+        <button id="copyLink">Copiar enlace</button>
+      </div>
+    </div>
+    <p id="note" aria-live="polite"></p>
+    <button id="cancel" hidden>Volver al inicio</button>
+  </section>
+  <div id="options" hidden>
+    <section>
+      <div class="kicker">ARENA BROWSER &nbsp; / &nbsp; AJUSTES</div>
+      <h2>Sensibilidad</h2>
+      <label for="normal">Mira normal <output id="normalVal"></output></label>
+      <input type="range" id="normal" min="5" max="250" value="100">
+      <label for="optic">Mira telescópica <output id="opticVal"></output></label>
+      <input type="range" id="optic" min="5" max="250" value="25">
+      <p id="notice"></p>
+      <button id="resume" class="primary">Continuar</button>
+      <button id="defaults">Restablecer sensibilidad</button>
+      <button id="abandon">Salir al inicio</button>
+    </section>
+  </div>
+  <div id="clock" hidden></div>
+  <div id="summary" hidden></div>
+  <section id="roster" aria-label="Elige tu personaje">
+    <div class="poster"><div></div></div>
+    <div class="menu">
+      <div class="brand"><i></i> ARENA <span>BROWSER</span><button id="back">‹ Inicio</button></div>
+      <div class="pick">
+        <div id="role"></div>
+        <h1 id="heroName"></h1>
+        <ul id="moves"></ul>
+      </div>
+      <div class="choice">
+        <h2>Elige tu personaje</h2>
+        <nav>
+          <button data-hero="anarcogato">
+            <svg viewBox="0 0 48 48"><path d="M4 7 16 15 21 3l4 7 6-8 1 13L44 7l-3 18 5 3-8 3 2 4-16 9-16-9 2-4-8-3 5-3Z"/><path class="cut" d="m10 21 11 4-2 4-6-2zm28 0-11 4 2 4 6-2zM21 33h6l-3 4z"/></svg>
+            Anarcogato
+          </button>
+          <button data-hero="tocon">
+            <svg viewBox="0 0 48 48"><path d="M2 24 12 19 27 2 40 7 31 9 36 19 46 24 37 26 33 38 24 47 15 38 11 26Z"/><path class="cut" d="m14 27 8 2-3 3zm20 0-8 2 3 3zM24 13l4 5-4 4-4-4Z"/></svg>
+            Tocón
+          </button>
+          <button data-hero="cadete">
+            <svg viewBox="0 0 48 48"><path d="M5 19 12 6 24 3l12 3 7 13-2 16-17 10L7 35Z"/><path class="cut" d="m9 18 30 0-2 8-13 2-13-2zm10 13h10l2 6H17Z"/></svg>
+            Cadete
+          </button>
+        </nav>
+        <h2 class="mapTitle">Elige la arena</h2>
+        <nav aria-label="Mapa">
+          <button data-map="faro" aria-pressed="true">Faro 07</button>
+          <button data-map="caldera" aria-pressed="false">La Caldera</button>
+        </nav>
+      </div>
+    </div>
+    <div id="launch">
+      <label><input type="checkbox" id="training"> Entrenar con dron</label>
+      <button id="start">Entrar a la arena <span>❯❯</span></button>
+    </div>
+  </section>
+  <div id="effects"><div id="swipes"></div><div id="feedback"></div></div>
+  <div id="hud">
+    <div id="scope" hidden aria-hidden="true">
+      <svg viewBox="-500 -500 1000 1000" fill="none" stroke="#121314">
+        <path stroke-width="1.55" d="M-500 0H-6M6 0H500M0 -500V-6M0 6V500"/>
+        <path stroke-width="9" d="M-500 0H-210M210 0H500M0 270V500"/>
+        <g id="ticks" stroke-width="2">
+          <path d="M40 -7v14M80 -12v24M120 -7v14M160 -12v24M200 -7v14"/>
+        </g>
+        <use href="#ticks" transform="rotate(180)"/>
+        <use href="#ticks" transform="rotate(90)"/>
+        <use href="#ticks" transform="rotate(-90)"/>
+        <path stroke-width="1.5" d="M-21 80h42M-32 160h64M-46 240h92M-9 240v-5M9 240v-5"/>
+        <circle r="2.8" fill="#ff4828" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div id="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <header>
+      <div class="life" id="player" role="meter" aria-label="Tu vida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="bar"><i></i></div><strong>100</strong>
+      </div>
+      <div class="life" id="rival" role="meter" aria-label="Vida del rival" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="bar"><i></i></div><strong>100</strong>
+      </div>
+    </header>
+    <div id="ammo" aria-label="Balas restantes">
+      <svg viewBox="0 0 36 32" aria-hidden="true">
+        <path id="round" d="M1 31v-3h8v3zm0-5V10l1-2Q3 2 5 1q2 1 3 7l1 2v16z"/>
+        <use href="#round" x="12"/><use href="#round" x="24"/>
+      </svg>
+      <output>30</output>
+    </div>
+  </div>
+  <script type="module" src="/src/client/main.ts"></script>
+</body>
+</html>

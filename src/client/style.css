@@ -1,0 +1,48 @@
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#96ccdb;color:white;font:900 16px Bahnschrift,Arial,sans-serif;font-variant-numeric:tabular-nums}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#scope{position:absolute;left:50%;top:50%;width:96vmin;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,transparent 47%,#1634500b 58%,#0a10172b 64%,#02050aab 69%,#000 71%);
+  box-shadow:0 0 0 2px #11171e,0 0 0 .85vmin #040608,0 0 0 1vmin #1b2026,0 0 0 150vmax #020304,inset 0 0 2vmin 1vmin #000}
+#scope svg{display:block;width:100%;filter:drop-shadow(0 0 1px #ffffff47)}
+#scope:not([hidden])~#reticle{display:none}
+#reticle{--gap:4px;position:absolute;left:50%;top:50%;pointer-events:none}
+#reticle i{position:absolute;left:-1px;top:-1px;width:2px;height:clamp(6px,.86vh,10px);background:#61ff65;box-shadow:0 0 0 1px #071808df;transform-origin:1px 1px;transform:rotate(var(--dir,0deg)) translateY(var(--gap))}
+#reticle i:nth-child(2){--dir:90deg}
+#reticle i:nth-child(3){--dir:180deg}
+#reticle i:nth-child(4){--dir:270deg}
+#reticle.triple i{display:none}
+#reticle.triple:after,#reticle.triple:before{content:"";position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 2px 1px #000a}
+#reticle.triple:after{width:9vh;height:9vh;border:2px solid #ffe2a6bc}
+#reticle.triple:before{width:4px;height:4px;background:#ffedaf}
+header{position:absolute;top:clamp(15px,3vh,40px);width:min(74vw,1220px);left:50%;transform:translateX(-50%);display:flex;gap:clamp(10px,1.2vw,22px);filter:drop-shadow(0 2px 3px #0e19285c)}
+.life{--color:#39f0db;--dark:#0aa9a6;--hp:1;display:flex;align-items:center;background:#101e2ced;position:relative;flex:1;height:clamp(24px,3.7vh,42px);padding:4px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,14px 100%)}
+.life strong{font-style:italic;text-align:center;font-size:clamp(13px,2.22vh,26px);min-width:3.4em;padding-right:.35em}
+.bar{position:relative;flex:1;height:100%;background:#354453;clip-path:polygon(2px 0,100% 0,calc(100% - 9px) 100%,12px 100%)}
+.bar i,.bar:after{position:absolute;inset:0}
+.bar i{background:linear-gradient(#fff9 0 10%,transparent 10%),linear-gradient(var(--color) 15%,var(--dark));transform-origin:left;transform:scaleX(var(--hp));transition:transform .15s ease-out}
+.bar:after{content:"";background:repeating-linear-gradient(to right,transparent 0 calc(10% - 2px),#0921325c calc(10% - 2px) 10%);transform:skew(-17deg)}
+#rival{--color:#ff865c;--dark:#f03e37;transform:scaleX(-1)}
+#rival strong{transform:scaleX(-1);padding-left:.35em;padding-right:0}
+.armored .bar i{bottom:35%}
+.armored .bar:before{content:"";position:absolute;bottom:0;left:0;width:var(--armor);height:28%;background:linear-gradient(#eceff3,#a2aab5 55%,#777f8e);transition:width .12s ease-out}
+.armored .bar:after{transform:none}
+#ammo{position:absolute;right:3.6vw;bottom:4.5vh;display:flex;align-items:center;gap:.2em;font-size:clamp(40px,6.5vh,80px);line-height:1;font-weight:900;letter-spacing:-.045em;filter:drop-shadow(0 2px 2px #0a1323) drop-shadow(0 0 6px #061722a6);transform:skew(-9deg)}
+#ammo svg{width:.58em;fill:currentColor}
+#ammo.low{color:#ffbd44}
+#ammo.empty{color:#ff6756}
+#effects{position:fixed;inset:0;z-index:1;pointer-events:none}
+.climbing #effects{box-shadow:inset 0 0 5vw #1dffd361}
+#feedback:not(:empty){position:absolute;bottom:8%;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:1px;background:#0d1428cf;color:#73ffe6;border-radius:4px;padding:.4em .8em}
+.scratch{position:absolute;width:57vmin;height:50vmin;left:50%;top:50%;animation:cut .33s ease-out forwards;--side:1}
+.scratch.reverse{--side:-1}
+.scratch i{display:block;width:100%;height:11%;transform:rotate(7deg);background:#ff3465;clip-path:polygon(0 52%,24% 1%,65% 10%,100% 73%,60% 54%,28% 48%)}
+.scratch i:nth-child(2){width:109%;margin-left:-3%}
+.scratch i:after{content:'';display:block;width:98%;height:81%;background:#fff2ca;clip-path:inherit}
+@keyframes cut{
+0%{transform:translate(-50%,-65%) scaleX(var(--side)) rotate(31deg) scale(.5);opacity:0}
+24%{opacity:1}
+100%{transform:translate(-50%,-17%) scaleX(var(--side)) rotate(46deg) scale(1.4);opacity:0}
+}
+@media(max-width:640px){header{width:94vw}.life{padding:3px}}

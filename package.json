@@ -1,0 +1,27 @@
+{
+  "name": "shooter-arena-1v1",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/map.mjs && node test/combat.mjs && node test/abilities.mjs && node test/tocon.mjs && node --import tsx test/rockets.mjs && node --import tsx test/online.mjs && node --import tsx test/lobby.mjs",
+    "dev:client": "vite --host 0.0.0.0",
+    "dev:server": "tsx src/server/index.ts",
+    "build": "tsc --noEmit && vite build && npm run build:offline",
+    "build:offline": "node build-offline.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "start": "tsx src/server/index.ts"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/three": "^0.180.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.12"
+  }
+}

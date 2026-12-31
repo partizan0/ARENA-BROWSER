@@ -1,0 +1,25 @@
+[hidden]{display:none!important}
+.front #roster .menu,.front #launch,body:not(.front) #front{display:none}
+#front,#options section{width:min(36vw,475px);color:white;font-size:clamp(14px,1.24vw,21px)}
+#front{position:fixed;left:8vw;top:50%;transform:translateY(-50%);z-index:4;max-height:96vh;overflow:auto;padding:1em}
+.kicker{color:#51ffdf;letter-spacing:.18em;font-size:.74em;font-weight:900}
+#front h1{font:italic 900 min(6vw,10vh)/.93 Impact,'Arial Black',sans-serif;letter-spacing:-.04em;text-shadow:.04em .04em #fa285c;margin:.24em 0 .48em}
+#front em{color:#50ffde}
+#front button,#options button,#roster #back,#front input{display:block;width:100%;text-align:left;padding:.88em 1.16em;font:800 .91em Bahnschrift,Arial,sans-serif;border:1px solid #ffffff3b;color:white;background:#20253bf7;margin:.54em 0;cursor:pointer;border-radius:4px}
+#front button,#options button,#roster #back{text-transform:uppercase;letter-spacing:.045em}
+#front button:hover,#options button:hover,#roster #back:hover{border-color:#53ffde;filter:brightness(1.15)}
+#front .primary,#options .primary{background:#ffda4a;color:#13162c;border:none;box-shadow:0 4px #f8794b;margin-bottom:.92em}
+#front button span,#options output{float:right}
+#front p,#options p,#front label{font:500 .86em/1.4 Bahnschrift,Arial;color:#d7dff5}
+#front input{background:#101426;cursor:text}
+#front h2{font:italic 900 1.56em Arial;margin:0}
+#roomCode{display:block;letter-spacing:.14em;color:#53ffde;font-size:2.3em;margin:.4em 0}
+#options{position:fixed;inset:0;background:#090b1cc7;backdrop-filter:blur(7px);display:grid;place-items:center;z-index:10}
+#options section{background:#171b2f;border-top:4px solid #50ffde;padding:2em;max-height:95vh;overflow:auto}
+#options input{display:block;width:100%;accent-color:#50ffde;margin:1.2em 0 1.8em}
+#options output{color:#50ffde}
+#roster #back{width:auto;font-size:.58em;margin:0 0 0 1em}
+#clock,#summary{position:fixed;z-index:3;left:50%;transform:translateX(-50%);background:#101328eb;text-align:center;color:white;padding:.6em 1.2em;pointer-events:none;border-bottom:2px solid #51ffdf}
+#clock{top:8vh;font-size:clamp(12px,1.45vh,20px);letter-spacing:.06em}
+#summary{top:40%;font:italic 900 3vw 'Arial Black',Arial}
+@media(max-width:800px){#front,#options section{width:min(88vw,420px)}#front{left:3vw;background:#0e1022ca}#front h1{font-size:9vw}}
