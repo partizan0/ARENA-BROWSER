@@ -132,10 +132,10 @@ export function practice(scene:T.Scene, state:Combat, walls:T.Box3[]){
     if(dist>=max)return max;
     const critical=headDist<bodyDist;
     if(critical)state.headUntil=t+.55;
-    connect(state,t,'shot',shotDamage(critical,state.cat&&scoped));hit=t+.08;
+    connect(state,t,'shot',state.bow&&!critical?3:shotDamage(critical,state.cat&&scoped));hit=t+.08;
     return dist;
   }
-  function update(t:number,dt:number,eyePos:T.Vector3,active:boolean){
+  function update(t:number,dt:number,eyePos:T.Vector3,active:boolean,guard=1){
     extend(t,dt,eyePos);
     beam.visible=t<flash;
     halo.visible=false;
@@ -170,10 +170,10 @@ export function practice(scene:T.Scene, state:Combat, walls:T.Box3[]){
       attack=0;flash=t+.12;
       const end=eyePos.clone().add(new T.Vector3(.09,-.11,0));
       beam.geometry.setFromPoints([drone.position,end]);
-      damage(state,'player',1);
+      damage(state,'player',guard);
     }
   }
-  return {place,trace,update,slash,cast,ram,hand,position:drone.position,
+  return {shock(t:number){dizzy=t+3;attack=0},place,trace,update,slash,cast,ram,hand,position:drone.position,
     get active(){return drone.visible&&state.rival>0},
     rocketHit(dir:T.Vector3,t:number){
       damage(state,'rival',launcher.damage);

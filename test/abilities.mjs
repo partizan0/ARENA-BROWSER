@@ -5,6 +5,7 @@ import {loadout} from '../src/client/combat.ts';
 import {createPlayer,move,embedded,climbCooldown,climbTicks,dashTicks,tick} from '../src/client/motion.ts';
 import {solids} from '../src/client/arena.ts';
 import {claw} from '../src/client/characters.ts';
+import {footsteps,cues,readPresence} from '../src/client/presence.ts';
 
 function advance(p,n,input){
   for(let i=0;i<n;i++){
@@ -13,6 +14,25 @@ function advance(p,n,input){
   }
 }
 const player=(x,y,z)=>({...createPlayer(),x,y,z});
+{
+  const p=player(-25,6.4,10),gait=footsteps(),heard=[];
+  function play(n,keys={}){
+    for(let j=0;j<n;j++){
+      const before={...p};
+      advance(p,1,keys);gait.tick(p,before,tick);
+      cues(gait.read(false),cue=>heard.push(cue));
+    }
+  }
+  play(60);assert.deepEqual(heard,[]);
+  play(49,{x:1});assert.ok(heard.includes('step'));heard.length=0;
+  play(1,{jump:true,acrobatic:true});play(20);
+  play(1,{jump:true,acrobatic:true});play(26);
+  assert.deepEqual(heard,['jump','jump']);
+  play(250);assert.ok(heard.includes('land'));
+  play(1,{dash:true,x:1});assert.ok(heard.includes('dash'));
+  assert.equal(readPresence({pitch:200,grip:true},false).grip,false);
+  assert.equal(readPresence({pitch:200},false).pitch,1.54);
+}
 for(let i=0;i<16;i++){
   const p=player(0,13,0),x=Math.cos(i*Math.PI/8),z=Math.sin(i*Math.PI/8);
   advance(p,1,{dash:true,x,z});

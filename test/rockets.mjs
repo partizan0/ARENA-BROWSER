@@ -78,6 +78,8 @@ try{
     }
     a.send('rocket',{dir:i===5?[.8,-1.62,0]:[1,0,0]});
     assert.equal((await a.next('launched')).ammo,5-i);
+    const vfx=await b.next('flash');
+    assert.equal(vfx.weapon,'rocket');assert.equal(vfx.empty,i===5);
     const push=(await b.next('push')).velocity;
     if(i===5){
       assert.ok(push[0]>0&&(await a.next('push')).velocity[0]<0);

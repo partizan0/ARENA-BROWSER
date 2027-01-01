@@ -6,7 +6,7 @@ const result = await build({
   mode: 'offline',
   build: {
     write: false,
-    lib: { entry: 'src/client/main.ts', name: 'Skybreak', formats: ['iife'] },
+    lib: { entry: 'src/client/main.ts', name: 'BrowserArena', formats: ['iife'] },
   },
 });
 const files = [result].flat().flatMap(bundle => bundle.output);
@@ -23,5 +23,9 @@ const page = template
 if (/<script[^>]*\bsrc=|@import|<link[^>]*href=/i.test(page)) {
   throw new Error('El HTML offline contiene referencias externas.');
 }
-await writeFile('Skybreak-Offline.html', page);
-console.log('Skybreak-Offline.html listo');
+await writeFile('Browser-Arena-Offline.html', page);
+console.log('Browser-Arena-Offline.html listo');
+
+// Keep previously saved local shortcuts working.
+await writeFile('Skybreak-Offline.html',page);
+

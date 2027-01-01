@@ -1,0 +1,11 @@
+#injury,#chain,#critical{pointer-events:none;position:fixed;opacity:0;z-index:3}
+#injury{inset:0;background:radial-gradient(ellipse,transparent 47%,#ff113442 77%,#b20029d1);box-shadow:inset 0 0 7vmin #ff15388a}
+#injury:before{content:"";position:absolute;inset:0;background:#ff2740aa;clip-path:polygon(0 18%,2% 35%,1% 34%,3% 57%,0 72%,0 100%,100% 100%,100% 72%,97% 54%,99% 51%,98% 32%,100% 16%,100% 100%,0 100%)}
+#chain,#critical{left:50%;text-align:center;font-weight:1000;font-style:italic;text-transform:uppercase;white-space:nowrap}
+#chain{top:18%;isolation:isolate;color:#fff;font:italic 1000 clamp(28px,5.5vmin,74px)/1 'Arial Black',Arial;letter-spacing:-.055em;text-shadow:3px 4px #0c1022}
+#chain:before,#chain:after{content:"";position:absolute;inset:-5% -24%;z-index:-1;clip-path:polygon(4% 15%,85% 0,79% 9%,100% 2%,90% 62%,97% 59%,87% 83%,12% 97%,18% 85%,0 92%,10% 42%,0 49%)}
+#chain:before{background:var(--accent);transform:translate(-.08em,.07em)}
+#chain:after{background:linear-gradient(110deg,#372652,#101128 35% 72%,#393151)}
+#chain b{color:var(--accent);font-size:1.22em}
+#chain small{display:block;font:1000 .29em Bahnschrift,Arial;letter-spacing:.12em;background:var(--accent);text-shadow:none;color:#101128;width:fit-content;margin:auto;padding:.22em .8em;transform:skew(-10deg)}
+#critical{top:60%;font-size:clamp(16px,2.65vmin,34px);color:#ffdf59;letter-spacing:.07em;text-shadow:0 2px #151328,0 0 8px #321521}

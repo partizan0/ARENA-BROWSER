@@ -3,12 +3,20 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Faro 07 — Arena Browser</title>
+  <title>Browser Arena</title>
 </head>
 <body class="choosing front">
   <section id="front">
-    <div class="kicker">◆ &nbsp; DUELO 1V1 &nbsp; / &nbsp; 5 RONDAS</div>
-    <h1>ARENA<br><em>BROWSER</em></h1>
+    <div class="kicker"><i></i> DUELO 1V1 &nbsp; / &nbsp; 5 RONDAS</div>
+    <h1 aria-label="Browser Arena">
+      <svg viewBox="0 0 506 220" fill-rule="evenodd" aria-hidden="true">
+        <g transform="translate(41 0) skewX(-10)">
+          <g fill="#fffbed"><path transform="translate(0)" d="M0 0H48L58 10V40L50 48L60 58V89L49 100H0ZM21 18V40H37V18ZM21 59V82H38V59Z"/><path transform="translate(65)" d="M0 0H49L60 11V50L49 61L63 100H40L28 64H22V100H0ZM22 19V45H38V19Z"/><path transform="translate(133)" d="M12 0H48L60 12V88L48 100H12L0 88V12ZM22 19V81H38V19Z"/><path transform="translate(198)" d="M0 0H20L23 58L32 15H46L53 58L58 0H78L67 100H46L38 60L30 100H9Z"/><path transform="translate(281)" d="M11 0H49L60 11V33H38V19H22V38L60 52V89L49 100H11L0 89V67H22V81H38V64L0 49V11Z"/><path transform="translate(346)" d="M0 0H55V20H22V39H49V59H22V80H55V100H0Z"/><path transform="translate(406)" d="M0 0H49L60 11V50L49 61L63 100H40L28 64H22V100H0ZM22 19V45H38V19Z"/></g>
+          <g transform="translate(0 107) scale(1.13)" fill="#5bffdc"><path transform="translate(0)" d="M15 0H51L66 100H43L41 82H24L22 100H0ZM32 19L26 63H39L34 19Z"/><path transform="translate(71)" d="M0 0H49L60 11V50L49 61L63 100H40L28 64H22V100H0ZM22 19V45H38V19Z"/><path transform="translate(139)" d="M0 0H55V20H22V39H49V59H22V80H55V100H0Z"/><path transform="translate(199)" d="M0 0H22L42 51V0H63V100H41L21 50V100H0Z"/><path transform="translate(267)" d="M15 0H51L66 100H43L41 82H24L22 100H0ZM32 19L26 63H39L34 19Z"/></g>
+          <path fill="#ff4268" d="M384 107H405V220H384ZM414 107H435V220H414ZM444 107H465V220H444Z"/>
+        </g>
+      </svg>
+    </h1>
     <div id="actions">
       <button class="primary" id="queue">Jugar online <span>❯❯</span></button>
       <button id="private">Sala privada</button>
@@ -35,7 +43,7 @@
   </section>
   <div id="options" hidden>
     <section>
-      <div class="kicker">ARENA BROWSER &nbsp; / &nbsp; AJUSTES</div>
+      <div class="kicker">BROWSER ARENA &nbsp; / &nbsp; AJUSTES</div>
       <h2>Sensibilidad</h2>
       <label for="normal">Mira normal <output id="normalVal"></output></label>
       <input type="range" id="normal" min="5" max="250" value="100">
@@ -52,7 +60,7 @@
   <section id="roster" aria-label="Elige tu personaje">
     <div class="poster"><div></div></div>
     <div class="menu">
-      <div class="brand"><i></i> ARENA <span>BROWSER</span><button id="back">‹ Inicio</button></div>
+      <div class="brand"><i></i> BROWSER <span>ARENA</span><button id="back">‹ Inicio</button></div>
       <div class="pick">
         <div id="role"></div>
         <h1 id="heroName"></h1>
@@ -86,7 +94,7 @@
       <button id="start">Entrar a la arena <span>❯❯</span></button>
     </div>
   </section>
-  <div id="effects"><div id="swipes"></div><div id="feedback"></div></div>
+  <div id="effects"><div id="injury"></div><div id="chain"></div><div id="critical">✦ ¡A la cabeza! ✦</div><div id="swipes"></div><div id="feedback"></div></div>
   <div id="hud">
     <div id="scope" hidden aria-hidden="true">
       <svg viewBox="-500 -500 1000 1000" fill="none" stroke="#121314">

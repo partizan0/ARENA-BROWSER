@@ -1,3 +1,4 @@
+import {trace,type hitZones} from './hitbox.ts';
 import * as T from 'three';
 import type {Arena,Solid} from './arena.ts';
 import {over,height,radius,type Player} from './motion.ts';
@@ -30,7 +31,7 @@ export function rocket(pos:T.Vector3,dir:T.Vector3){
   return {pos:pos.clone(),dir:dir.clone().normalize(),distance:0};
 }
 export type Rocket=ReturnType<typeof rocket>;
-export function advanceRocket(r:Rocket,dt:number,walls:T.Box3[],target?:T.Vector3,drone=false){
+export function advanceRocket(r:Rocket,dt:number,walls:T.Box3[],target?:T.Vector3,drone=false,zones?:ReturnType<typeof hitZones>){
   const ray=new T.Ray(r.pos,r.dir),point=new T.Vector3();
   let limit=100-r.distance,hit=false,floor=false;
   for(const b of walls){
@@ -40,7 +41,10 @@ export function advanceRocket(r:Rocket,dt:number,walls:T.Box3[],target?:T.Vector
       floor=r.dir.y<0&&Math.abs(point.y-b.max.y)<1e-6;
     }
   }
-  if(target){
+  if(zones){
+    const {distance}=trace(ray,zones,.09);
+    if(distance<limit){limit=distance;hit=true}
+  }else if(target){
     const shape=drone?new T.Sphere(target,.75):
       new T.Box3().setFromCenterAndSize(target.clone().setY(target.y+.9),new T.Vector3(.94,1.96,.94));
     const contact=shape.containsPoint(r.pos)?r.pos:shape instanceof T.Sphere?

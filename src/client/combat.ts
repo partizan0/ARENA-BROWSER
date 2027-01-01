@@ -4,8 +4,8 @@ export const shotDamage=(head:boolean,catSniper=false)=>head?(catSniper?7:5):1;
 export const shotgun={capacity:3,interval:.62,pellets:9};
 export const bonus=[0,0,2,4,5];
 export function loadout(triple=false,cat=!triple){
-  const size=triple?shotgun.capacity:capacity;
-  return {ammo:size,size,triple,cat,attempts:4,next:0, ready:0, player:100, rival:100,armor:0,rivalArmor:0,
+  const bow=!cat&&!triple,size=bow?10:triple?shotgun.capacity:capacity;
+  return {bow,ammo:size,size,triple,cat,attempts:4,next:0, ready:0, player:100, rival:100,armor:0,rivalArmor:0,
     combo:0,until:-1,lastKind:'',lastAction:'',headUntil:-1};
 }
 export type Combat=ReturnType<typeof loadout>;
@@ -35,11 +35,11 @@ export function updateCombat(c:Combat,time:number,trigger:boolean,scoped=false){
   if(c.ready && time>=c.ready){
     refill(c);
   }
-  if(!trigger || c.ready || c.next>time+1e-7 || !c.player || (scoped&&c.triple))return false;
+  if(!trigger || c.ready || c.next>time+1e-7 || !c.player || (scoped&&(c.triple||c.bow)))return false;
   const cost=scoped?sniperCost:1;
   if(c.ammo<cost){reload(c,time);return false}
   // Preserve the automatic shot clock across frame rounding.
-  c.next=c.triple?time+shotgun.interval:scoped?time+sniperInterval:(c.next>0 && time-c.next<.04?c.next:time)+interval;
+  c.next=c.bow?time+.32:c.triple?time+shotgun.interval:scoped?time+sniperInterval:(c.next>0 && time-c.next<.04?c.next:time)+interval;
   c.ammo-=cost;
   if(scoped&&c.cat)c.attempts--;
   if(!c.ammo||!c.attempts)reload(c,time);

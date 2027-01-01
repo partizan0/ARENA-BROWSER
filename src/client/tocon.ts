@@ -36,7 +36,7 @@ function gem(p:T.Object3D,x:number,y:number,z:number,r:number){
   shape(p,new T.OctahedronGeometry(r),gold,x,y,z).scale.y=1.42;
   shape(p,new T.OctahedronGeometry(r*.68),0x30f5d8,x,y,z+r*.45).scale.y=1.4;
 }
-function shotgun(p:T.Object3D){
+export function shotgun(p:T.Object3D){
   const gun=group(p),breach=group(gun,0,-.22,0);
   box(gun,wood,0,-.12,1.3,.63,.66,2.09).rotation.x=.14;
   box(gun,steel,0,.04,.59,.8,.77,1.22);
@@ -67,12 +67,12 @@ function shotgun(p:T.Object3D){
   return {gun,breach,shells,bores};
 }
 
-export function elder(stage:T.Scene){
+export function elder(stage:T.Scene,duel=false){
   const root=group(stage),head=group(root,0,.47,0);
-  oval(root,robe,0,-2.62,0,2.08,2.64,1.24);
+  oval(root,robe,0,duel?-2.38:-2.62,0,2.08,duel?1.92:2.64,1.24);
   oval(root,teal,0,-1.44,0,2.26,.91,1.29);
   for(const s of [-1,1]){
-    oval(root,robe,s*1.94,-2.38,.36,.81,1.28,.88,s*.33);
+    if(!duel)oval(root,robe,s*1.94,-2.38,.36,.81,1.28,.88,s*.33);
     oval(root,brass,s*1.68,-1.54,.71,.77,.41,.59,-s*.41);
     oval(root,gold,s*1.68,-1.47,.76,.73,.35,.58,-s*.41);
     oval(root,teal,s*1.68,-1.37,.79,.68,.31,.53,-s*.41);
@@ -114,6 +114,7 @@ export function elder(stage:T.Scene){
   gem(head,.04,1.15,1.29,.29);
   for(let j=0;j<6;j++)gem(head,.55*Math.cos(4*j)+.081*j,1.54+j*.186,.9-j*.116,.088);
   const {gun}=shotgun(root);
+  if(duel){gun.visible=false;return {root,head,gun}}
   gun.position.set(-.57,-2.36,1.74);gun.rotation.order='ZYX';gun.rotation.set(0,-1.87,.29);
   for(const s of [-1,1]){
     const x=1.42*s,y=-2.48+x*.29;

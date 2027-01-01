@@ -1,8 +1,11 @@
+import './feedback.css';
+import {suit,activate,launch,protection,trail,stepBombs,specs} from './cadet.ts';
+import {cadetView,cadetFX} from './cadetView.ts';
 import * as T from 'three';
 import {armorView} from './armorView.ts';
 import {armorMax,collectArmor} from './armor.ts';
 import {launcher,rocket,advanceRocket,blastDirection,impulse,type Rocket} from './rockets.ts';
-import {damage} from './combat.ts';
+import {damage,connect} from './combat.ts';
 import {rocketScene,launcherView} from './rocketView.ts';
 import {makeWorld} from './world.ts';
 import {createPlayer, move, tick} from './motion.ts';
@@ -13,6 +16,7 @@ import {createViewModel} from './rifle.ts';
 import {loadout, reload, reloadTime, updateCombat,triggerControl,refill,pelletPattern,bonus,sniperCost} from './combat.ts';
 import {impacts} from './impacts.ts';
 import {weaponAudio} from './report.ts';
+import {footsteps,cues,presence,soundBits,type Cue} from './presence.ts';
 import {practice} from './practice.ts';
 import './style.css';
 import './select.css';
@@ -40,6 +44,9 @@ function resize(){
 resize();
 window.addEventListener('resize',resize);
 const model=createViewModel(renderer),elder=elderView(renderer);
+const drawCadet=cadetView(renderer),fx=cadetFX();
+const local=suit(),remote=suit();
+const positions:T.Vector3[][]=[[],[]];
 const drawLauncher=launcherView(renderer);
 let rockets=0,nextRocket=0,rocketShot=-10,roundStart=0,serial=0;
 const flying:{id:number,r:Rocket}[]=[];
@@ -47,7 +54,7 @@ renderer.autoClear=false;
 const c=loadout(),ammo=ui('ammo'),ammoNumber=ammo.querySelector('output')!;
 const life={player:ui('player'),rival:ui('rival')};
 function drawHUD(){
-  const n=String(rockets||(c.cat&&controls.scoped?Math.min(c.attempts,Math.floor(c.ammo/sniperCost)):c.ammo));
+  const n=performance.now()*.001<local.cat?"∞":String(rockets||(c.cat&&controls.scoped?Math.min(c.attempts,Math.floor(c.ammo/sniperCost)):c.ammo));
   if(n!==ammoNumber.textContent){
     ammoNumber.textContent=n;
   }
@@ -70,6 +77,46 @@ function drawHUD(){
   }
 }
 const controls=triggerControl(),scope=ui('scope'),audio=weaponAudio();
+const gait=footsteps(),previous=createPlayer(),viewer=new T.Vector3();
+const effects=ui('effects');
+const injury=ui('injury'),chain=ui('chain'),critical=ui('critical');
+let lastHead=-10,tierUntil=0,rivalHero:Character='anarcogato';
+const levelsHeard=[0,0],expires=[0,0];
+function announce(t:number,head:boolean,tier=c.combo,rival=false){
+  const slot=Number(rival);
+  const upgrade=tier>=2&&(t>=expires[slot]||levelsHeard[slot]!==tier);
+  levelsHeard[slot]=tier;expires[slot]=t+3;
+  if(!rival)tierUntil=c.until;
+  if(head){
+    critical.textContent=rival?'¡Impacto en tu cabeza!':'✦ ¡A la cabeza! ✦';
+    critical.style.color=rival?'#ff7188':'#ffdf59';
+    audio.accent(1);
+    critical.getAnimations().forEach(a=>a.cancel());
+    critical.animate([{opacity:1,transform:'translate(-50%,10px) scale(1.2)'},
+      {opacity:1,transform:'translate(-50%,0)',offset:.54},
+      {opacity:0,transform:'translate(-50%,-8px)'}],590);
+    lastHead=t;
+  }
+  if(!upgrade)return;
+  audio.accent(tier);
+  chain.style.setProperty('--accent',['','','#58ffdf','#ffda50','#ff527e'][tier]);
+  chain.innerHTML='COMBO <b>×'+tier+'</b><small>'+(rival?'RIVAL · ':'')+['','','DOBLE','TRIPLE','BRUTAL'][tier]+'　 +'+bonus[tier]+'% DE DAÑO</small>';
+  chain.getAnimations().forEach(a=>a.cancel());
+  chain.animate([{opacity:0,transform:'translate(-50%,14px) scale(1.56) rotate(-7deg)'},
+    {opacity:1,transform:'translate(-50%,0) scale(.94) rotate(-3deg)',offset:.08},
+    {opacity:1,transform:'translate(-50%,0) scale(1) rotate(-3deg)',offset:.16},
+    {opacity:1,transform:'translate(-50%,0) rotate(-3deg)',offset:.77},
+    {opacity:0,transform:'translate(-50%,-20px) scale(.86) rotate(-3deg)'}],1380);
+}
+function hurt(amount:number){
+  audio.damage(character,amount);
+  injury.getAnimations().forEach(a=>a.cancel());
+  injury.animate([{opacity:Math.min(1,.53+amount*.046)},{opacity:0}],{duration:390,easing:'ease-out'});
+}
+function motionPulse(color:string,ms:number){
+  effects.animate([{boxShadow:'inset 0 0 6vw '+color},{boxShadow:'inset 0 0 0 transparent'}],{duration:ms,easing:'ease-out'});
+}
+let pendingSounds=0,oldHealth=100,oldRival=100;
 function setup(id:Arena){
   const panels:T.Box3[]=[],scene=new T.Scene();
   const animate=(id==='faro'?makeWorld:caldera)(scene,panels);
@@ -93,15 +140,19 @@ const hasPowers=()=>roster[character].powers;
 const feedback=ui('feedback');
 const spray=newSpray(),reticle=ui('reticle');
 const enemy=opponent();
+function remoteCue(name:Cue){
+  audio.spatial(enemy.target,camera,()=>audio.cue(name),name==='step'?28:52);
+}
 let stunned=0,revision=0,dragging=false,hooked=false,sentAt=0;
 const onlineHand=new T.Vector3();
 const menu=selector(renderer,(id,practiceOn,map)=>{
+  audio.unlock();
   if(!front.choose(id,map))return;
   enter(id,practiceOn,map,0);capture();
 });
 function enter(id:Character,practiceOn:boolean,map:Arena,side:number){
   chooseArena(map);
-  document.title=(map==='faro'?'Faro 07':'La Caldera')+' — Arena Browser';
+  document.title=(map==='faro'?'Faro 07':'La Caldera')+' — Browser Arena';
   if(!levels.has(map))levels.set(map,setup(map));
   ({scene,animate,panels,hitBoxes,targetDrone,hits,arsenal,blocks,armor}=levels.get(map)!);
   character=id;training=practiceOn;choosing=false;
@@ -111,19 +162,27 @@ function enter(id:Character,practiceOn:boolean,map:Arena,side:number){
   reset(side);
 }
 function home(){
+  document.title='Browser Arena';
   choosing=true;clear();enemy.root.removeFromParent();document.exitPointerLock();
   document.body.classList.add('choosing');menu.select(character);
 }
 const front=lobby(home,capture,clear,d=>{
   const t=performance.now()*.001;
   switch(d.type){
+    case 'suit':
+      activate(remote,d.key,t);enemy.gesture(d.key,t);remoteCue(d.key);break;
+    case 'particles':
+      positions[d.owner]=d.bombs.map((a:number[])=>new T.Vector3().fromArray(a));
+      if(d.spent)(d.owner===d.index?local:remote).spent=true;
+      break;
+    case 'pop':detonate(new T.Vector3().fromArray(d.pos),t);break;
     case 'armor':
       armor.drops[d.spot].ready=d.ready;
-      if(d.owner===d.index)armorNotice();
+      if(d.owner===d.index)armorNotice();else remoteCue('pickup');
       break;
     case 'pickup':
       arsenal.tracks[d.track].ready=d.ready;
-      if(d.owner===d.index)equip();else enemy.equip(true);
+      if(d.owner===d.index)equip();else {enemy.equip(true);remoteCue('pickup')}
       break;
     case 'launched':launched(t,d.ammo);break;
     case 'missile':{
@@ -136,24 +195,52 @@ const front=lobby(home,capture,clear,d=>{
     case 'round':{
       enter(d.heroes[d.index],false,d.map,d.side);
       const s=spawns[1-d.side];
-      enemy.spawn(scene,d.heroes[1-d.index],s.x,s.y,s.z);
+      rivalHero=d.heroes[1-d.index];
+      enemy.spawn(scene,rivalHero,s.x,s.y,s.z);
       if(!locked)tell('Haz clic para controlar la cámara',4);
       break;
     }
     case 'result':roundEnd=Infinity;clear();
     case 'hp':
+      if(d.hp[d.index]<c.player)hurt(c.player-d.hp[d.index]);
+      if(d.hp[1-d.index]<c.rival){
+        const lost=c.rival-d.hp[1-d.index];
+        audio.spatial(enemy.target,camera,()=>audio.damage(rivalHero,lost),80);
+        enemy.hit(t);
+      }
       c.player=d.hp[d.index];c.rival=d.hp[1-d.index];
       if(d.armor){c.armor=d.armor[d.index];c.rivalArmor=d.armor[1-d.index]}
       break;
-    case 'pose':enemy.pose(d.pos,d.yaw,d.ride);break;
-    case 'impact':c.combo=d.combo;c.until=t+3;if(d.critical)c.headUntil=t+.55;break;
-    case 'flash':enemy.flash(t);if(d.empty)enemy.equip(false);break;
+    case 'pose':
+      enemy.pose(d.pos,d.yaw,d.ride,d,t);
+      cues(d.events,remoteCue);
+      break;
+    case 'gesture':
+      enemy.gesture(d.name,t,d.dir,d.limit);
+      remoteCue(d.name==='step'?'dodge':d.name);
+      break;
+    case 'shock':audio.cue('shock');break;
+    case 'impact':{
+      const rival=d.owner!==d.index;
+      if(!rival){c.combo=d.combo;c.until=t+3;if(d.critical)c.headUntil=t+.55}
+      announce(t,d.critical,d.combo,rival);break;
+    }
+    case 'flash':
+      enemy.shoot(t,d.weapon,d.dir,d.reload,d.empty);
+      audio.spatial(enemy.target,camera,()=>{
+        if(d.weapon==='rocket')audio.rocket();
+        else if(d.weapon==='bow')audio.bow();
+        else if(d.weapon==='bomb')audio.cue('bomb');
+        else audio.shot(d.weapon==='sniper',d.weapon==='shotgun');
+      },128);
+      break;
     case 'grip':
-      if(!hooked)tell('¡Atrapado!');
+      if(!hooked){tell('¡Atrapado!');audio.cue('catch')}
       targetDrone.cancelCast();hooked=!d.done;
-      enemy.forced(d.pos);enemy.root.position.copy(enemy.target);
+      enemy.forced(d.pos,t);enemy.root.position.copy(enemy.target);
       break;
     case 'drag':
+      if(!d.claw){enemy.grab(!d.done);if(!dragging)audio.cue('catch')}
       if(!dragging){clear();tell('¡Atrapado!');targetDrone.cancelCast()}
       dragging=!d.done;revision=d.revision;stunned=t+(d.claw?0:.4);
       [p.x,p.y,p.z]=d.pos;
@@ -165,9 +252,9 @@ const front=lobby(home,capture,clear,d=>{
       }
       break;
     case 'scratch':swipe(d.index);break;
-    case 'clawPose':enemy.forced(d.pos);break;
+    case 'clawPose':enemy.forced(d.pos,t);break;
     case 'force':
-      clear();p.ride=p.dash=p.climb=0;stunned=t+d.seconds;tell('Aturdido',d.seconds);
+      clear();p.vx=p.vz=p.ride=p.dash=p.climb=0;stunned=t+d.seconds;tell('Aturdido',d.seconds);
   }
 });
 function tell(text:string,duration=.9){
@@ -185,8 +272,12 @@ function swipe(index:number){
   ui('swipes').append(mark);
   mark.onanimationend=()=>mark.remove();
 }
-function armorNotice(){audio.action();tell('Armadura · −10 % de daño',1.4)}
+function armorNotice(){audio.cue('pickup');tell('Armadura · −10 % de daño',1.4)}
 function reset(side:number){
+  Object.assign(local,suit());Object.assign(remote,suit());positions[0]=[];positions[1]=[];
+  lastHead=-10;tierUntil=0;levelsHeard.fill(0);expires.fill(0);
+  for(const el of [chain,critical,injury])el.getAnimations().forEach(a=>a.cancel());
+  gait.reset();pendingSounds=0;oldHealth=oldRival=100;
   armor.reset();
   arsenal.reset();flying.length=0;rockets=nextRocket=0;rocketShot=-10;roundStart=performance.now()*.001;
   stunned=revision=sentAt=0;dragging=hooked=false;
@@ -202,7 +293,25 @@ function reset(side:number){
   roundEnd=0;targetDrone.place(training,side);
   shot=-10;aim=0;clear();clawStart=-100;phase=0;noticeUntil=0;
 }
-function clear(){keys.clear();climb=jump=dash=mountKey=stepKey=false;controls.cancel()}
+function useSuit(key:'rush'|'cat'|'guard'|'lower'){
+  const t=performance.now()*.001;
+  if(!activate(local,key,t)){
+    if(key!=='lower'){
+      const ready=key==='guard'?local.nextGuard:key==='cat'?local.cat+specs.catWait:local.rush+specs.rushWait;
+      tell('Recarga · '+Math.ceil(ready-t)+' s');
+    }
+    return;
+  }
+  if(key==='cat')controls.cancel();
+  front.send('suit',{key});
+  audio.cue(key);if(key!=='lower')motionPulse('#56ffe597',260);
+}
+function detonate(pos:T.Vector3,t:number){
+  fx.pop(pos,t);
+  audio.spatial(pos,camera,()=>audio.cue('pop'),80);
+}
+
+function clear(){if(local.guard)useSuit('lower');keys.clear();climb=jump=dash=mountKey=stepKey=false;controls.cancel()}
 window.addEventListener('blur',clear);
 function keyCode(e:KeyboardEvent){
   if(e.code && e.code!=='Unidentified')return e.code;
@@ -230,6 +339,7 @@ window.addEventListener('keydown',e=>{
   keys.add(code);
   if(code==='Space')jump=true;
   if(code==='ShiftLeft'||code==='ShiftRight'){
+    if(c.bow){if(locked)useSuit('rush');return}
     if(c.triple){
       if(p.ride){p.ride=0;front.send('stop')}
       else if(!p.saddle)mountKey=true;
@@ -237,6 +347,7 @@ window.addEventListener('keydown',e=>{
     }else if(!p.cool)dash=true;
     else tell('Dash · '+Math.ceil(p.cool*tick)+' s');
   }
+  if(code==='KeyQ'&&c.bow&&locked)useSuit('cat');
   if(code==='KeyC'&&hasPowers()){
     if(!p.wait)climb=true;
     else if(p.climb)return;
@@ -246,7 +357,7 @@ window.addEventListener('keydown',e=>{
     const t=performance.now()*.001;
     if(t<hookTime+reach.cooldown)tell('Brazo · '+Math.ceil(hookTime+reach.cooldown-t)+' s');
     else if(targetDrone.cast(camera.position,camera.getWorldDirection(new T.Vector3()))){
-      hookTime=t;controls.cancel();audio.action();
+      hookTime=t;controls.cancel();audio.cue('hook');
       front.send('skill',{dir:camera.getWorldDirection(new T.Vector3()).toArray()});
     }
   }
@@ -256,7 +367,7 @@ window.addEventListener('keydown',e=>{
       clawStart=t;phase=0;controls.cancel();
     }else tell('Zarpazo · '+Math.ceil(clawStart+claw.cooldown-t)+' s');
   }
-  if(code==='KeyR'&&!rockets){reload(c,performance.now()*.001);front.send('reload')}
+  if(code==='KeyR'&&!rockets&&performance.now()*.001>=local.cat){reload(c,performance.now()*.001);front.send('reload')}
   if(front.online)return;
   if(code==='KeyF')reset(spawnSide);
   if(code==='KeyT')reset(1-spawnSide);
@@ -283,21 +394,23 @@ renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('mousedown',e=>{
   if(choosing||front.paused||roundEnd||dragging||performance.now()*.001<stunned)return;
   if(!locked){if(e.button===0)capture();return}
+  if(c.bow&&e.button===2){useSuit('guard');return}
   if(c.triple&&e.button===2&&!roundEnd){
     if(!p.cool)stepKey=true;
     else tell('Paso · '+Math.ceil(p.cool*tick)+' s');
     return;
   }
-  if((c.ready&&!rockets)||roundEnd||p.grip||performance.now()*.001-clawStart<claw.launch)return;
-  if(e.button===0){controls.leftDown();if(c.triple||rockets)controls.leftUp()}
+  if((c.ready&&!rockets&&performance.now()*.001>=local.cat)||roundEnd||p.grip||performance.now()*.001-clawStart<claw.launch)return;
+  if(e.button===0){controls.leftDown();if(c.bow||c.triple||rockets)controls.leftUp()}
   if(e.button===2&&!rockets)controls.rightDown(performance.now()*.001);
 });
 window.addEventListener('mouseup',e=>{
   if(e.button===0)controls.leftUp();
+  if(e.button===2&&c.bow)useSuit('lower');
   if(e.button===2)controls.rightUp(performance.now()*.001);
 });
 function equip(){
-  rockets=launcher.ammo;aim=0;controls.cancel();audio.action();
+  rockets=launcher.ammo;aim=0;controls.cancel();audio.cue('pickup');
   reticle.classList.remove('triple');tell('Lanzacohetes · 5 cohetes',1.25);
 }
 function launched(t:number,left:number){
@@ -309,20 +422,20 @@ function pushPlayer(velocity:number[]){
   p.ride=p.dash=p.climb=p.buffer=p.coyote=0;p.flight=.47;
 }
 function explode(id:number,pos:T.Vector3,dir:T.Vector3,t:number,hit:boolean,floor=false){
-  arsenal.explode(id,pos,t,floor);audio.rocket(true);
+  arsenal.explode(id,pos,t,floor);audio.spatial(pos,camera,()=>audio.rocket(true),115);
   if(floor)dir=new T.Vector3(0,-1,0);
   hits.hit(t,pos,dir.clone().negate(),true,true,hit||arsenal.tracks.some(l=>l.box.distanceToPoint(pos)<.01));
 }
 function fire(t:number,spread:number,scoped:boolean){
   directions.length=0;
   shot=t;heavy=scoped;
-  audio.shot(scoped,c.triple);
+  if(c.bow)audio.bow();else audio.shot(scoped,c.triple);
   if(c.triple){
     barrel=2-c.ammo;
     for(const pellet of pelletPattern(Math.random()*Math.PI))traceShot(t,pellet,false);
-  }else traceShot(t,shotOffset(scoped?0:spread),scoped);
+  }else traceShot(t,shotOffset(scoped||c.bow?0:spread),scoped);
   front.send('fire',{dirs:directions,scoped});
-  punch(spray,t,scoped||c.triple);
+  if(!c.bow)punch(spray,t,scoped||c.triple);
 }
 const directions:number[][]=[];
 function traceShot(t:number,offset:{x:number,y:number},scoped:boolean){
@@ -365,13 +478,21 @@ function frame(now:number){
   const dt=Math.min((now-last)*.001,.1);
   last=now;
   if(choosing){menu.draw(now*.001);requestAnimationFrame(frame);return}
-  if(front.paused&&!front.online){roundStart+=dt;requestAnimationFrame(frame);return}
+  if(front.paused&&!front.online){
+    roundStart+=dt;
+    if(c.bow){
+      for(const key of ['rush','cat','nextGuard','nextBomb'] as const)if(local[key])local[key]+=dt;
+      for(const b of local.bombs){b.end+=dt;b.last+=dt}
+    }
+    requestAnimationFrame(frame);return;
+  }
   elapsed+=dt;
   const t=now*.001;
-  const time=t-roundStart;
+  const time=t-roundStart,small=t<local.cat,guard=t<local.guard;
+  const feet=new T.Vector3(p.x,p.y,p.z);
   const previousWait=p.wait;
   if(front.online){
-    front.clock();enemy.update(t,dt);
+    front.clock();enemy.update(t,dt,viewer.set(p.x,p.y+1,p.z),remoteCue);
   }
   while(elapsed>=tick){
     for(const l of arsenal.tracks)l.move(time-elapsed+tick,dragging?undefined:p);
@@ -379,18 +500,30 @@ function frame(now:number){
     const flying=!!p.ride||mountKey;
     const a=held('KeyD')-held('KeyA'),f=held('KeyW')-held('KeyS')||(!a&&(dash||stepKey||flying)?1:0);
     const len=Math.hypot(a,f)||1;
-    move(p,{x:(a*Math.cos(yaw)-f*Math.sin(yaw))/len,z:(-a*Math.sin(yaw)-f*Math.cos(yaw))/len,jump,dash,acrobatic:roster[character].doubleJump,climb,
+    Object.assign(previous,p);
+    move(p,{x:(a*Math.cos(yaw)-f*Math.sin(yaw))/len,z:(-a*Math.sin(yaw)-f*Math.cos(yaw))/len,jump,dash,rush:t<local.rush,acrobatic:roster[character].doubleJump,climb,
       vertical:flying?held('Space'):held('KeyW')-held('KeyS'),mount:mountKey,dodge:stepKey,pitch},blocks);
-    if(stepKey){refill(c);audio.action();front.send('step')}
+    gait.tick(p,previous,tick);
+    if(stepKey){refill(c);audio.cue('dodge');front.send('step')}
     if(mountKey)front.send('ride');
     if(flying&&(front.online?rider.set(p.x,p.y,p.z).distanceTo(enemy.target)<1.47:targetDrone.ram(rider.set(p.x,p.y+1.14,p.z),t))){
       front.send('ram');
-      p.ride=0;p.vx=p.vz=p.vy=0;audio.action();tell('Embestida');
+      p.ride=0;p.vx=p.vz=p.vy=0;audio.cue('ram');tell('Embestida');
     }
     stepKey=mountKey=false;
     climb=jump=dash=false;elapsed-=tick;
   }
   const v=Math.hypot(p.vx,p.vz);
+  feet.set(p.x,p.y,p.z);
+  const dummy=!front.online&&targetDrone.active?targetDrone.position:undefined;
+  if(trail(local,t,feet,dummy,hitBoxes)&&!roundEnd){
+    connect(c,t,'skill',3);targetDrone.shock(t);audio.cue('shock');tell('Aturdido · 3 s');
+  }
+  trail(remote,t,enemy.target);
+  if(!front.online&&!roundEnd)stepBombs(local,t,hitBoxes,dummy,(pos,hit)=>{
+    detonate(pos,t);if(hit)connect(c,t,'skill',6);
+  });
+  fx(scene,t,front.online?positions.flat():local.bombs.map(b=>b.pos),[local.path,remote.path]);
   if(!front.online&&!rockets&&!roundEnd){
     for(const l of arsenal.tracks)if(l.touch(rider.set(p.x,p.y,p.z),time)){
       l.ready=time+launcher.respawn;equip();break;
@@ -399,22 +532,37 @@ function frame(now:number){
   arsenal.update(time,t);
   if(!front.online&&!roundEnd&&collectArmor(armor.drops,p,c,time)>=0)armorNotice();
   armor.update(time);
-  if(front.online&&!dragging&&t-sentAt>=.032){front.send('pose',{pos:[p.x,p.y,p.z],yaw,revision});sentAt=t}
+  const sounds=gait.read(controls.scoped)&(c.triple?~soundBits.dash:-1);
+  if(!roundEnd&&!dragging)cues(sounds,name=>{
+    if(name==='dash'&&c.triple)return;
+    audio.cue(name);
+    if(name==='dash'||name==='pad')motionPulse('#53eaff89',260);
+    if(name==='land')motionPulse('#10183154',155);
+  });
+  if(front.online&&!dragging){
+    pendingSounds|=sounds;
+    if(t-sentAt>=.032){
+      front.send('pose',{pos:[p.x,p.y,p.z],yaw,revision,...presence(p,pitch,pendingSounds,controls.scoped)});
+      sentAt=t;pendingSounds=0;
+    }
+  }
   if(previousWait>0&&!p.wait)tell('Trepa lista');
   const age=t-clawStart;
   const busy=age<claw.launch || p.grip || targetDrone.extending||t<stunned||hooked||dragging||front.paused;
   document.body.classList.toggle('climbing',p.climb>0);
   const hint=t<noticeUntil;
   if(!hint)feedback.textContent=p.ride?'Vuelo · '+Math.ceil(p.ride*tick)+' s':p.climb?'Trepa  ·  '+Math.ceil(p.climb*tick)+' s':'';
-  if(!c.triple)model.abilityPose(t,dt,age,p.grip,hasPowers());
-  camera.position.set(p.x,p.y+1.62+T.MathUtils.clamp(p.stepOffset,-.32,.14),p.z);
+  if(c.bow&&!hint)feedback.textContent=([['Escudo',local.guard],['Gata',local.cat],['Estela',local.rush]] as const)
+    .filter(([,end])=>t<end).map(([name,end])=>name+' '+Math.ceil(end-t)+' s').join(' · ');
+  if(c.cat)model.abilityPose(t,dt,age,p.grip,hasPowers());
+  camera.position.set(p.x,p.y+(small?.44:1.62)+T.MathUtils.clamp(p.stepOffset,-.32,.14),p.z);
   recover(spray,t,dt);
   camera.rotation.set(T.MathUtils.clamp(pitch+spray.rise,-1.55,1.55),yaw+spray.side,0);
-  if(busy||(!rockets&&c.ready)||roundEnd)controls.cancel();
+  if(busy||(!small&&!rockets&&c.ready)||roundEnd)controls.cancel();
   const scoped=controls.scoped;
   aim=T.MathUtils.clamp(aim+dt*(scoped?6.25:-8),0,1);
   const zoom=aim*aim*(3-2*aim);
-  reticle.hidden=scoped||aim>0||busy||(!rockets&&!!c.ready);
+  reticle.hidden=scoped||aim>0||busy||(!small&&!rockets&&!!c.ready);
   scope.hidden=zoom<.38;
   if(!scope.hidden)scope.style.opacity=String(T.MathUtils.smoothstep(zoom,.38,.86));
   const target=76+Math.max(0,v-8)*.68+p.boost*6;
@@ -426,11 +574,19 @@ function frame(now:number){
       front.send('skill',{dir:dir.toArray()});
       targetDrone.slash(camera.position,dir,t,clawStart+claw.launch);
     }
-    swipe(phase++);
+    audio.cue('claw');swipe(phase++);
   }
   const spread=dispersion(spray,v,p.ground,0);
   const pull=controls.poll(aim);
-  if(rockets){
+  if(small){
+    updateCombat(c,t,false);
+    if(pull&&!roundEnd&&!busy&&t>=local.nextBomb){
+      const dir=camera.getWorldDirection(new T.Vector3());
+      if(front.online){front.send('bomb',{dir:dir.toArray()});local.nextBomb=t+specs.interval}
+      else launch(local,t,camera.position,dir);
+      shot=t;audio.cue('bomb');motionPulse('#ff55775a',120);
+    }
+  }else if(rockets){
     updateCombat(c,t,false);
     if(pull&&!roundEnd&&!busy&&t>=nextRocket){
       const dir=camera.getWorldDirection(new T.Vector3());
@@ -457,9 +613,13 @@ function frame(now:number){
     explode(id,r.pos,r.dir,t,result==='hit',result==='floor');flying.splice(i,1);
   }
   hits.update(t);
-  targetDrone.update(t,dt,camera.position,locked);
-  const chain=c.combo>=2&&t<c.until?'Combo ×'+c.combo+'  +'+bonus[c.combo]+'%':'';
-  if(chain||t<c.headUntil)feedback.textContent=[t<c.headUntil?'¡Cabeza!':'',chain].filter(Boolean).join(' · ');
+  targetDrone.update(t,dt,camera.position,locked,protection(local,t,yaw,targetDrone.position,feet));
+  if(!front.online&&c.player<oldHealth)hurt(oldHealth-c.player);
+  if(!front.online&&(c.rival<oldRival||c.until!==tierUntil)&&c.until>t)announce(t,c.headUntil===t+.55);
+  if(c.rival<oldRival){
+    if(!front.online&&t-lastHead>.075)audio.cue('hit');
+  }
+  oldHealth=c.player;oldRival=c.rival;
   if(!front.online&&(!c.player || !c.rival)){
     if(!roundEnd)roundEnd=t+2;
     if(t>=roundEnd)reset(spawnSide);
@@ -467,18 +627,19 @@ function frame(now:number){
   const ageShot=t-shot;
   const progress=c.ready?T.MathUtils.clamp(1-(c.ready-t)/reloadTime,0,1):0;
   const stage=Number(progress>.19)+Number(progress>.63)+Number(progress>.81);
-  if(stage>reloadStage)audio.action();
+  if(stage>reloadStage)audio.cue('reload');
   reloadStage=stage;
-  if(!c.triple)model.pose(t,dt,zoom,v,p.vy,ageShot,progress,spray.heat,turnX,turnY,heavy);
+  if(c.cat)model.pose(t,dt,zoom,v,p.vy,ageShot,progress,spray.heat,turnX,turnY,heavy);
   const gap=4+Math.min(20,spread*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)))+spray.heat*3;
   reticle.style.setProperty('--gap',Math.round(gap)+'px');
   drawHUD();
   animate(t);
   renderer.clear();renderer.render(scene,camera);
-  if((rockets||t-rocketShot<.23)&&age>=claw.launch&&!p.grip&&!hooked&&!targetDrone.extending)
+  if(!small&&(rockets||t-rocketShot<.23)&&age>=claw.launch&&!p.grip&&!hooked&&!targetDrone.extending)
     drawLauncher(t,t-rocketShot,rockets,v,camera.aspect);
   else if(c.triple)elder.draw(t,ageShot,progress,v,!!p.ride,!!p.dash,camera,hooked?onlineHand.copy(enemy.target).setY(enemy.target.y+1):targetDrone.extending?targetDrone.hand:null,hooked||targetDrone.pulling,barrel,c.ammo,dt,turnX,turnY,p.vy);
-  else if(zoom<.67)model.render();
+  else if(c.cat&&zoom<.67)model.render();
+  if(c.bow)drawCadet(t,camera.aspect,ageShot,progress,Math.min(1,v/10),small,guard,!!rockets||t-rocketShot<.23,dt,turnX,turnY,p.vy);
   turnX=turnY=0;
   requestAnimationFrame(frame);
 }

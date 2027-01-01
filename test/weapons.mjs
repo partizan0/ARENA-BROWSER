@@ -13,7 +13,7 @@ const c=document.querySelector('canvas'),ctx=c.getContext('2d');
 const poses=[[5,0],[.007,0],[5,.27]];
 ctx.fillStyle='#10151e';ctx.fillRect(0,0,1920,1080);
 ctx.font='bold 25px monospace';ctx.fillStyle='#95a9bc';
-ctx.fillText('ARENA   /   BROWSER',36,54);
+ctx.fillText('SKYBREAK   /   ARENA',36,54);
 ['01   EN GUARDIA','02   DISPARO','03   RECARGA'].forEach((label,i)=>ctx.fillText(label,398+i*620,54));
 for(let row=0;row<2;row++){
   ctx.fillStyle=row?'#ffb44e':'#ff566c';ctx.font='italic 900 43px Arial';

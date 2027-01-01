@@ -1,4 +1,4 @@
-# Arena Browser — prototipo 1v1
+# Browser Arena — prototipo 1v1
 
 Shooter en primera persona con duelos 1v1 por WebSocket y entrenamiento local.
 
@@ -21,7 +21,7 @@ Con Esc ajusta las dos sensibilidades por separado. El valor inicial es 100 % en
 
 ## Probar sin conexión
 
-Abre `Skybreak-Offline.html` con doble clic. El archivo incluye Three.js y funciona sin servidor. Haz clic dentro de la arena para controlar la cámara y pulsa Esc para liberar el ratón.
+Abre `Browser-Arena-Offline.html` con doble clic. El archivo incluye Three.js y funciona sin servidor. Haz clic dentro de la arena para controlar la cámara y pulsa Esc para liberar el ratón.
 
 Después de cambiar el código, ejecuta `npm run build:offline` para actualizar el archivo. La compilación completa también lo genera. En una copia nueva del repositorio instala las dependencias con `npm ci` antes de compilar.
 
@@ -93,3 +93,4 @@ Tu vida aparece a la izquierda en turquesa. La del rival aparece a la derecha en
 ### Pruebas
 
 Con Node 24, ejecuta `npm test` desde la raíz del proyecto. Comprueba la simulación de movimiento a 120 Hz, las habilidades, los cargadores, la recarga, las coberturas y el daño de práctica en los dos muelles.
+

@@ -3,14 +3,14 @@ import {reach} from './characters.ts';
 import {height,radius} from './motion.ts';
 
 // Sweep the hand between ticks so it cannot skip a target at low frame rates.
-export function catches(ray:T.Ray,from:number,to:number,pos:T.Vector3,walls:T.Box3[],player:boolean){
+export function catches(ray:T.Ray,from:number,to:number,pos:T.Vector3,walls:T.Box3[],player:boolean,small=false){
   const low=pos.clone(),high=pos.clone();
-  if(player){low.y+=.3;high.y+=height-.22}
+  if(player){low.y+=.3;high.y+=small?.5:height-.22}
   const hand=new T.Vector3(),contact=new T.Vector3();
   const gap=ray.distanceSqToSegment(low,high,hand,contact);
   const along=hand.distanceTo(ray.origin);
   const miss=along-T.MathUtils.clamp(along,from,to);
-  if(gap+miss*miss>(player?.73:.98)**2||contact.clone().sub(ray.origin).dot(ray.direction)<=0)return false;
+  if(gap+miss*miss>(small?.49:player?.73:.98)**2||contact.clone().sub(ray.origin).dot(ray.direction)<=0)return false;
   const sight=new T.Ray(ray.origin,contact.clone().sub(ray.origin).normalize());
   const limit=contact.distanceTo(ray.origin);
   return !walls.some(b=>sight.intersectBox(b,hand)&&hand.distanceTo(ray.origin)<limit);

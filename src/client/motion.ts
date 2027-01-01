@@ -11,7 +11,7 @@ export function createPlayer(){
 }
 export type Player = ReturnType<typeof createPlayer>;
 export type Input = { x:number,z:number,jump:boolean,dash:boolean,acrobatic?:boolean,climb?:boolean,vertical?:number,
-  dodge?:boolean,mount?:boolean,pitch?:number };
+  rush?:boolean,dodge?:boolean,mount?:boolean,pitch?:number };
 const clamp = (v:number,l:number,h:number)=>Math.max(l,Math.min(v,h));
 function dx(x:number,b:Solid){return x-clamp(x,b.x-b.w/2,b.x+b.w/2)}
 function dz(z:number,b:Solid){return z-clamp(z,b.z-b.d/2,b.z+b.d/2)}
@@ -113,7 +113,7 @@ export function move(p:Player,input:Input,blocks=solids,launchPads=pads){
     const up=input.vertical?10:mount.speed*Math.sin(angle);
     p.vy=Math.min(up,(18-p.y)/dt)+gravity*dt;
   }else if(!p.dash&&!p.grip) {
-    const speed=10.5;
+    const speed=input.rush?16:10.5;
     if(p.flight>0){
       // No input follows the launch arc. Strafe to adjust the landing.
       p.vx+=input.x*dt*4; p.vz+=input.z*dt*4;

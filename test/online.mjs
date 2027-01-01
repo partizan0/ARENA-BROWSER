@@ -38,10 +38,18 @@ try{
     const x=await a.next('round'),y=await b.next('round');
     assert.equal(x.map,'caldera');assert.equal(x.round,i);assert.notEqual(x.side,y.side);
     if(i===1||i===4){
-      a.send('pose',{round:i,pos:[0,0,2],yaw:0});
+      a.send('pose',{round:i,pos:[0,0,2],yaw:0,pitch:.4,ground:false,vy:9,events:2});
       b.send('pose',{round:i,pos:[0,0,-2],yaw:0});
-      await a.next('pose');await b.next('pose');
+      await a.next('pose');
+      const motion=await b.next('pose');
+      assert.equal(motion.pitch,.4);assert.equal(motion.ground,false);
+      assert.equal(motion.events,2);assert.equal(motion.vy,9);
       b.send('fire',{round:i,dirs:[[0,0,1]],scoped:i===4});
+      const shot=await a.next('flash');
+      assert.equal(shot.weapon,i===4?'sniper':'rifle');
+      assert.deepEqual(shot.dir,[0,0,1]);
+      b.send('reload',{round:i});
+      assert.equal((await a.next('gesture')).name,'reload');
       assert.deepEqual((await a.next('hp')).hp,[i===4?93:95,100]);
     }
     if(i===2){
@@ -49,6 +57,7 @@ try{
       b.send('pose',{round:i,pos:[0,0,-4],yaw:0});
       await a.next('pose');await b.next('pose');
       a.send('skill',{round:i,dir:[0,0,-1]});
+      assert.equal((await b.next('gesture')).name,'hook');
       let last=-4;
       for(;;){
         const drag=await b.next('drag'),grip=await a.next('grip');
@@ -69,6 +78,7 @@ try{
       b.send('pose',{round:i,pos:[-3,4.5,0],yaw:0});
       await a.next('pose');await b.next('pose');
       b.send('skill',{round:i,dir:[1,0,0]});
+      assert.equal((await a.next('gesture')).name,'claw');
       const hold=await a.next('drag');
       assert.deepEqual(hold.pos,[0,4.5,0]);
       assert.deepEqual((await b.next('clawPose')).pos,hold.pos);
@@ -94,6 +104,7 @@ try{
       a.send('pose',{round:i,pos:[-40,6.4,0],yaw:0});
       await b.next('pose');
       a.send('fire',{round:i,dirs:Array.from({length:9},()=>[-1,-.3,0])});
+      assert.equal((await b.next('flash')).weapon,'shotgun');
       const result=await a.next('hp');
       assert.deepEqual(result.hp,[100,91.9]);
       assert.deepEqual(result.armor,[0,9]);

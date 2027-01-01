@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 
 $project = Split-Path -Parent $MyInvocation.MyCommand.Path
 $nodeRoot = 'C:\Users\chris\Documents\Codex\2026-12-31\hal\work\node-v24.24.0-win-x64'
@@ -7,7 +7,7 @@ $env:Path = "$nodeRoot;$env:Path"
 
 if (-not (Test-Path -LiteralPath $npm)) {
   Add-Type -AssemblyName PresentationFramework
-  [System.Windows.MessageBox]::Show("No se encontró Node.js local en:`n$nodeRoot", 'Arena Browser') | Out-Null
+  [System.Windows.MessageBox]::Show("No se encontró Node.js local en:`n$nodeRoot", 'Browser Arena') | Out-Null
   exit 1
 }
 
@@ -27,3 +27,4 @@ if (-not (Test-Path -LiteralPath $npm)) {
    } catch { Start-Sleep -Milliseconds 250 }
  }
  Start-Process -FilePath 'explorer.exe' -ArgumentList $url
+

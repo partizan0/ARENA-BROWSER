@@ -16,7 +16,7 @@ canvas{display:block}
 #reticle.triple:after,#reticle.triple:before{content:"";position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 2px 1px #000a}
 #reticle.triple:after{width:9vh;height:9vh;border:2px solid #ffe2a6bc}
 #reticle.triple:before{width:4px;height:4px;background:#ffedaf}
-header{position:absolute;top:clamp(15px,3vh,40px);width:min(74vw,1220px);left:50%;transform:translateX(-50%);display:flex;gap:clamp(10px,1.2vw,22px);filter:drop-shadow(0 2px 3px #0e19285c)}
+#hud header{position:absolute;top:clamp(15px,3vh,40px);width:min(74vw,1220px);left:50%;transform:translateX(-50%);display:flex;gap:clamp(10px,1.2vw,22px);filter:drop-shadow(0 2px 3px #0e19285c)}
 .life{--color:#39f0db;--dark:#0aa9a6;--hp:1;display:flex;align-items:center;background:#101e2ced;position:relative;flex:1;height:clamp(24px,3.7vh,42px);padding:4px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,14px 100%)}
 .life strong{font-style:italic;text-align:center;font-size:clamp(13px,2.22vh,26px);min-width:3.4em;padding-right:.35em}
 .bar{position:relative;flex:1;height:100%;background:#354453;clip-path:polygon(2px 0,100% 0,calc(100% - 9px) 100%,12px 100%)}

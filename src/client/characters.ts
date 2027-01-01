@@ -19,12 +19,13 @@ export const roster = {
     ]
   },
   cadete:{
-    name:'Cadete',role:'Entrenamiento básico',powers:false,doubleJump:false,
+    name:'Cadete',role:'Autómata de asedio',powers:false,doubleJump:true,
     moves:[
-      ['Espacio','Salto','Salta una vez desde el suelo.'],
-      ['Shift','Dash','Recorre 7 m. Recarga en 5 s.'],
-      ['R','Recargar','Cambia el cargador de 30 balas.'],
-      ['P','Práctica','Activa el dron para entrenar sin poderes.']
+      ['Espacio','Doble salto','Vuelve a pulsar en el aire.'],
+      ['Izq.','Ballesta','3 al cuerpo, 5 a la cabeza. 10 virotes. Recarga con R.'],
+      ['Shift','Estela iónica','Acelera 4 s. Estela de 6 m, 3 de daño y 3 s de aturdimiento. Recarga en 12 s.'],
+      ['Q','Gata bomba','Dispara bombas adhesivas durante 8 s. Explotan a los 3 s y causan 6 de daño. Recarga en 20 s.'],
+      ['Der.','Escudo','Mantén pulsado hasta 4 s. Reduce el daño frontal un 50 %. Recarga en 15 s.']
     ]
   }
 };

@@ -3,8 +3,23 @@
 #front,#options section{width:min(36vw,475px);color:white;font-size:clamp(14px,1.24vw,21px)}
 #front{position:fixed;left:8vw;top:50%;transform:translateY(-50%);z-index:4;max-height:96vh;overflow:auto;padding:1em}
 .kicker{color:#51ffdf;letter-spacing:.18em;font-size:.74em;font-weight:900}
-#front h1{font:italic 900 min(6vw,10vh)/.93 Impact,'Arial Black',sans-serif;letter-spacing:-.04em;text-shadow:.04em .04em #fa285c;margin:.24em 0 .48em}
-#front em{color:#50ffde}
+#front h1{margin:.49em 0 1.12em;max-width:65vh;transform:rotate(-3deg)}
+#front h1 svg{display:block;width:100%;filter:drop-shadow(0 5px #392344) drop-shadow(0 9px 8px #04051388)}
+#front .kicker{display:flex;align-items:center;gap:.8em}
+#front .kicker i{height:2px;width:2.7em;background:#50ffde}
+.front #roster .poster{background:radial-gradient(ellipse at 70% 52%,#443769 0%,#161930 47%,#070915 88%)}
+.front #roster .poster:before{background:linear-gradient(112deg,#125683 35%,#47ffdf 65%,#14152c 65% 66%,#ffb83e 66%,#ec3454 90%);clip-path:polygon(52% 0,100% 0,100% 80%,73% 100%,34% 100%,48% 50%,39% 56%)}
+.front .poster div:before{background:#ff4268;top:15vh;right:-24vw;transform:rotate(-48deg) skew(-32deg);box-shadow:0 -2.5vh 0 -2vh #fff9db,0 3vh 0 -2.2vh #ff4268}
+.front .poster div:after{background:#29ffde;top:79vh;right:-18%;box-shadow:0 2.9vh 0 -.9vh #29ffde}
+.front #roster .poster:after{background:linear-gradient(0deg,#090a19 0%,transparent 29%),radial-gradient(#1118316b 1.4px,transparent 1.7px) 0 0/6px 6px}
+.front #actions button{border-radius:0;transform:skewX(-7deg);transition:transform .16s,background .16s;border-left:4px solid #536389}
+.front #actions .primary{border-left:4px solid #fff3ac;background:#ffdc4b}
+.front #actions button:is(:hover,:focus-visible){transform:translateX(.5em) skewX(-7deg);border-left-color:#5bffdc}
+#front:has(#actions[hidden]) h1{width:65%}
+#front:has(#actions[hidden]) h1 svg{max-height:18vh}
+.front #front{width:min(37vw,62vh,680px);left:6vw}
+@media(max-aspect-ratio:1/1){.front #front{left:5%;width:90%;top:auto;bottom:3%;transform:none;background:#090d20df}.front #front h1{max-width:31vh;margin:.25em 0 .55em}.front canvas{transform:translateY(-23vh)}}
+@media(max-height:580px) and (min-aspect-ratio:1/1){.front #front{font-size:clamp(11px,2.7vh,15px);padding:.65em}.front #front button{padding:.56em 1em}}
 #front button,#options button,#roster #back,#front input{display:block;width:100%;text-align:left;padding:.88em 1.16em;font:800 .91em Bahnschrift,Arial,sans-serif;border:1px solid #ffffff3b;color:white;background:#20253bf7;margin:.54em 0;cursor:pointer;border-radius:4px}
 #front button,#options button,#roster #back{text-transform:uppercase;letter-spacing:.045em}
 #front button:hover,#options button:hover,#roster #back:hover{border-color:#53ffde;filter:brightness(1.15)}
