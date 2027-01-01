@@ -44,18 +44,26 @@
   <div id="options" hidden>
     <section>
       <div class="kicker">BROWSER ARENA &nbsp; / &nbsp; AJUSTES</div>
-      <h2>Sensibilidad</h2>
+      <h2>Sensibilidad y sonido</h2>
       <label for="normal">Mira normal <output id="normalVal"></output></label>
       <input type="range" id="normal" min="5" max="250" value="100">
       <label for="optic">Mira telescópica <output id="opticVal"></output></label>
       <input type="range" id="optic" min="5" max="250" value="25">
+      <label for="volume">Volumen general <output id="volumeVal"></output></label>
+      <input type="range" id="volume" min="0" max="100" value="100">
+      <label for="music">Música <output id="musicVal"></output></label>
+      <input type="range" id="music" min="0" max="100" value="70">
       <p id="notice"></p>
       <button id="resume" class="primary">Continuar</button>
-      <button id="defaults">Restablecer sensibilidad</button>
+      <button id="defaults">Restablecer ajustes</button>
       <button id="abandon">Salir al inicio</button>
     </section>
   </div>
-  <div id="clock" hidden></div>
+  <div id="clock" hidden>
+    <span id="roundScore"></span>
+    <strong id="elapsedTime" role="timer" aria-label="Tiempo transcurrido">00:00</strong>
+    <span id="remainingTime"></span>
+  </div>
   <div id="summary" hidden></div>
   <section id="roster" aria-label="Elige tu personaje">
     <div class="poster"><div></div></div>
@@ -70,15 +78,15 @@
         <h2>Elige tu personaje</h2>
         <nav>
           <button data-hero="anarcogato">
-            <svg viewBox="0 0 48 48"><path d="M4 7 16 15 21 3l4 7 6-8 1 13L44 7l-3 18 5 3-8 3 2 4-16 9-16-9 2-4-8-3 5-3Z"/><path class="cut" d="m10 21 11 4-2 4-6-2zm28 0-11 4 2 4 6-2zM21 33h6l-3 4z"/></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><defs><g id="face0"><path fill="#121023" d="M0 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM3 14h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1z"/><path fill="#5b5476" d="M7 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM3 6h1v1h-1z"/><path fill="#ff2256" d="M6 0h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM1 5h1v1h-1zM2 6h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1z"/><path fill="#41ffe0" d="M3 8h1v1h-1zM4 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1z"/><path fill="#fffadc" d="M7 11h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 13h1v1h-1zM6 15h1v1h-1z"/><path fill="#d64774" d="M5 12h1v1h-1z"/></g></defs><use href="#face0"/><use href="#face0" transform="translate(16 0) scale(-1 1)"/></svg>
             Anarcogato
           </button>
           <button data-hero="tocon">
-            <svg viewBox="0 0 48 48"><path d="M2 24 12 19 27 2 40 7 31 9 36 19 46 24 37 26 33 38 24 47 15 38 11 26Z"/><path class="cut" d="m14 27 8 2-3 3zm20 0-8 2 3 3zM24 13l4 5-4 4-4-4Z"/></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><defs><g id="face1"><path fill="#1b1330" d="M7 0h1v1h-1zM6 1h1v1h-1zM5 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM1 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM2 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM3 12h1v1h-1zM3 13h1v1h-1zM4 14h1v1h-1zM5 15h1v1h-1z"/><path fill="#ff7527" d="M6 4h1v1h-1z"/><path fill="#ffbc42" d="M4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 6h1v1h-1zM3 10h1v1h-1zM3 11h1v1h-1zM6 11h1v1h-1z"/><path fill="#109e94" d="M7 1h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1z"/><path fill="#fff7de" d="M3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM4 10h1v1h-1zM4 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1z"/><path fill="#ef9c73" d="M7 10h1v1h-1zM7 11h1v1h-1z"/></g></defs><use href="#face1"/><use href="#face1" transform="translate(16 0) scale(-1 1)"/></svg>
             Tocón
           </button>
           <button data-hero="cadete">
-            <svg viewBox="0 0 48 48"><path d="M5 19 12 6 24 3l12 3 7 13-2 16-17 10L7 35Z"/><path class="cut" d="m9 18 30 0-2 8-13 2-13-2zm10 13h10l2 6H17Z"/></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><defs><g id="face2"><path fill="#17112c" d="M2 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM3 11h1v1h-1zM6 11h1v1h-1zM4 12h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM5 14h1v1h-1zM4 15h1v1h-1zM7 15h1v1h-1z"/><path fill="#7d41b9" d="M4 2h1v1h-1zM2 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM4 11h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1z"/><path fill="#ffb757" d="M6 1h1v1h-1zM5 2h1v1h-1zM2 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM6 13h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1z"/><path fill="#4bfce8" d="M2 1h1v1h-1zM5 1h1v1h-1zM5 3h1v1h-1zM1 5h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1z"/><path fill="#e3ecff" d="M5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM4 10h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1z"/></g></defs><use href="#face2"/><use href="#face2" transform="translate(16 0) scale(-1 1)"/></svg>
             Cadete
           </button>
         </nav>

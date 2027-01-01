@@ -1,4 +1,5 @@
 import type {Cue} from './presence.ts';
+import {output} from './mixer.ts';
 import type {Vector3,Camera} from 'three';
 // One short burst of filtered noise per layer, all local and non-musical.
 export function weaponAudio(){
@@ -11,7 +12,7 @@ export function weaponAudio(){
       out=ctx.createGain();out.gain.value=.38;
       const limiter=ctx.createDynamicsCompressor();
       limiter.threshold.value=-10;limiter.ratio.value=6;limiter.attack.value=.002;
-      out.connect(limiter).connect(ctx.destination);bus=out;
+      out.connect(limiter).connect(output(ctx));bus=out;
       noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
       const data=noise.getChannelData(0);
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
@@ -87,6 +88,9 @@ export function weaponAudio(){
       case 'step':layer(0,.105,174*jitter,.89);layer(.008,.075,1060*jitter,.41);layer(.049,.09,2820,.13);break;
       case 'jump':layer(0,.125,225,.82);layer(.025,.25,1290*jitter,.35);break;
       case 'land':layer(0,.26,109,1.86);layer(.012,.145,528,.88);layer(.044,.16,2100,.24);break;
+      case 'salmon':sweep(0,.19,320,82,.47);layer(.02,.24,1380,1.02);layer(.063,.14,4510,.53);break;
+      case 'slap':layer(0,.096,740,2.25);layer(.007,.125,3720,1.12);sweep(.003,.18,245,43,.95);
+        for(let i=0;i<5;i++)sweep(.023*i,.087,650+i*170,1240+i*215,.24);break;
       case 'rush':sweep(0,.49,115,1680,.62,'triangle');layer(.055,.46,3600,.62);break;
       case 'cat':sweep(0,.18,1350,310,.38);sweep(.115,.33,470,1910,.44);layer(.16,.33,4120,.36,6);break;
       case 'guard':sweep(0,.25,150,590,.67);sweep(.052,.62,1300,1318,.24);layer(0,.39,2560,.6,5);break;
@@ -144,5 +148,5 @@ export function weaponAudio(){
     layer(.087,.17,3080,.21);layer(.235,.064,1070,.52,1.4);
     layer(.252,.042,3600,.38,2.2);
   }
-  return {unlock,accent,damage,action,shot,rocket,spatial,cue,bow};
+  return {get context(){return ctx},unlock,accent,damage,action,shot,rocket,spatial,cue,bow};
 }

@@ -3,7 +3,7 @@ import * as T from 'three';
 import type {Arena,Solid} from './arena.ts';
 import {over,height,radius,type Player} from './motion.ts';
 
-export const launcher={ammo:5,damage:10,speed:32,interval:.74,respawn:30,radius:1};
+export const launcher={ammo:5,damage:10,speed:32,interval:0,respawn:30,radius:1};
 export function lifts(map:Arena){
   return [1,-1].map(side=>{
     const top=map==='faro'?6.6:5.65;

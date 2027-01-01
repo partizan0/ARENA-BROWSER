@@ -1,3 +1,4 @@
+import {inlay,pixels} from './pixels.ts';
 import {automaton} from './cadetView.ts';
 import * as T from 'three';
 import {felineHead} from './anarcogato.ts';
@@ -72,8 +73,18 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
   ring(gold,0,-1.637,1.394,.278,.05);
   for(const s of [-1,1])rod(gold,[s*.22,-1.815,1.43],[0,-1.431,1.43],.032);
   rod(gold,[-.19,-1.722,1.443],[.214,-1.631,1.443],.03);
+  for(const s of [-1,1]){
+    for(let j=0;j<6;j++){
+      block(0x111325,s*.66,-2.32-j*.18,1.124,.74,.143,.13,s*.07,.014);
+      block(0x50485e,s*.66,-2.27-j*.18,1.195,.68,.03,.026,s*.07,.007);
+      block(gold,s*1.15,-2.05-j*.19,1.16,.052,.112,.063,-s*.23,.009);
+    }
+    for(let j=-2;j<=2;j++)ball(chrome,s*(2.06+.18*j),-2.31,1.02-.035*j*j,.051,.053,.046);
+  }
+  inlay(body,['1000001','1100011','1111111','1221221','1111111','0111110','0011100'],[pink,cyan],.066,-.69,-2.54,1.23);
+  pixels(body,.041);
   const tabs=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-hero]'));
-  const old=elder(stage),robot=automaton(stage);
+  const old=elder(stage),robot=automaton(stage,true);
   const arenas=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-map]'));
   let map:Arena='faro';
   for(const button of arenas)button.onclick=()=>{
@@ -108,24 +119,27 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
     const cover=document.body.classList.contains('front');
     cat.visible=cover||chosen==='anarcogato';
     old.root.visible=cover||chosen==='tocon';body.visible=cat.visible;
-    robot.root.visible=!cover&&chosen==='cadete';
+    robot.root.visible=cover||chosen==='cadete';
     if(robot.root.visible){
-      robot.root.scale.setScalar(3.08);
-      robot.root.position.set(cam.right*.423+1-shift,-3.21,0);
-      robot.root.rotation.y=-.36+.14*Math.sin(t);robot.update(t);
+      robot.root.scale.setScalar(2.88);
+      robot.root.position.set(cam.right*.41+1-shift,-2.53,0);
+      robot.root.rotation.y=-.195+.087*Math.sin(t);robot.update(t);
     }
     const size=cover?Math.min(1.18,cam.right/7.5):1;
-    body.scale.setScalar(size);old.root.scale.setScalar(cover?size*.91:1);
+    body.scale.setScalar(size);old.root.scale.setScalar(cover?size*.85:1);
     body.position.set(cam.right*.40+1-shift,-.21+.041*Math.sin(t*2.66),0);
     body.rotation.y=-.29+.081*Math.sin(1.37*t)-.5*(1-shift);
     old.root.position.copy(body.position);old.root.rotation.y=-.14+.09*Math.sin(1.45*t)-.4*(1-shift);
     old.head.rotation.set(.033*Math.cos(t*2),.114+.083*Math.sin(t*1.34),-.05);
     head.rotation.set(.04*Math.cos(2*t),.13+.075*Math.cos(1.88*t),-.065+.025*Math.sin(t*1.45));
     if(cover){
-      body.position.set(cam.right*.176,-.61+.044*Math.sin(t*2.1),1.8);
+      robot.root.scale.setScalar(size*3.49);
+      robot.root.position.set(cam.right*.456,3.43-size*7.53+.036*Math.sin(t*2),-5);
+      robot.root.rotation.y=-.17+.068*Math.sin(t);
+      body.position.set(cam.right*.15,-1.18+.044*Math.sin(t*2.1),1.8);
       body.rotation.y=-.48+.047*Math.sin(t);
       head.rotation.y=.23+.066*Math.sin(t*1.3);
-      old.root.position.set(cam.right*.712,.43+.046*Math.cos(t*2),-2.7);
+      old.root.position.set(cam.right*.75,-.44+.046*Math.cos(t*2),-2.7);
       old.root.rotation.y=.29+.045*Math.cos(t);
       old.head.rotation.y=-.19+.055*Math.sin(t*1.4);
     }

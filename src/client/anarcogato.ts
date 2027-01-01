@@ -1,22 +1,5 @@
+import {pixels} from './pixels.ts';
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-
-// Bake the rigid pieces once per finish. Eyelids, the head and the tail stay independent.
-function bake(group:T.Group){
-  const sets=new Map<T.Material,T.BufferGeometry[]>();
-  for(const mesh of [...group.children]){
-    if(!(mesh instanceof T.Mesh))continue;
-    mesh.updateMatrix();
-    const geo:T.BufferGeometry=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry;
-    geo.applyMatrix4(mesh.matrix);
-    if(!sets.has(mesh.material))sets.set(mesh.material,[]);
-    sets.get(mesh.material)!.push(geo);group.remove(mesh);
-  }
-  for(const [material,geos] of sets){
-    const mesh=new T.Mesh(mergeGeometries(geos),material);
-    mesh.castShadow=true;group.add(mesh);
-  }
-}
 const pi=Math.PI;
 type V=[number,number,number];
 export function felineHead(cat:T.Group,compact=false){
@@ -58,13 +41,16 @@ export function felineHead(cat:T.Group,compact=false){
     plate(shade,side([[1.19,.05],[1.76,.2],[1.27,-.14]]),.41);
     plate(shade,side([[1.29,-.35],[1.64,-.39],[1.12,-.58]]),.43);
     const eye=new T.Group();cat.add(eye);eye.position.set(s*.648,.013,.909);
+    eye.position.z+=.073;
     eye.rotation.y=s*.39;eye.rotation.z=s*.22;eyes.push(eye);parent=eye;
     const shape=new T.Shape();
     shape.moveTo(-.505*s,.075);shape.quadraticCurveTo(-.04*s,-.55,.543*s,.162);shape.quadraticCurveTo(.34*s,.19,-.505*s,.075);
     const outline=mesh(new T.ShapeGeometry(shape),0x070717,0,0,.051);outline.scale.set(1.19,1.56,1);
     mesh(new T.ShapeGeometry(shape),cyan,0,0,.075);
     ball(0x070717,-s*.06,.012,.099,.068,.172,.037,-.08*s);
-    ball(white,.042*s,.034,.144,.038,.034,.016);
+    ball(white,.042*s,.034,.144,.048,.044,.016);
+    ball(white,-.146*s,-.075,.117,.019,.019,.014);
+    for(let j=0;j<4;j++)ball(0x059999,s*(.15+j*.052),-.102+j*.029,.092,.036,.021,.012);
     plate(ink,side([[-.55,.11],[.56,.222],[.68,.43],[.3,.35],[-.39,.235]]),.057,.072);
     parent=cat;
     ball(0x4d4962,s*.324,-.526,1.006,.419,.278,.198,s*.135);
@@ -109,8 +95,17 @@ export function felineHead(cat:T.Group,compact=false){
   }
   for(let j=0;j<2;j++)rod(0xed6785,[-.77-j*.14,.61,.88],[-.612-j*.14,.39,.996],.038,.013);
   for(let j=0;j<4;j++)rod(j%2?pink:purple,[0,1-j*.31,-.69],[.18,.91-j*.43,-1.43],.286,.027);
-  for(const eye of eyes)bake(eye);
-  bake(cat);
+  for(const s of [-1,1]){
+    for(let j=0;j<3;j++){
+      rod(0x625678,[s*(1.21+j*.084),-.22-j*.017,.51],[s*(1.09+j*.089),-.36-j*.024,.57],.043,.017);
+      rod(0x591332,[s*(1.1+j*.087),.71+.21*j,.372],[s*(1.16+j*.095),.64+.21*j,.386],.034);
+    }
+    rod(0xff99a2,[s*.28,1.19,.48],[s*.56,1.6,.18],.058,.011);
+    ring(0x6a3b51,s*1.37,.44,.394,.091,.026);
+    ball(cyan,s*1.37,.44,.43,.056,.056,.048);
+  }
+  for(const eye of eyes)pixels(eye,compact?.024:.016);
+  pixels(cat,compact?.043:.029);
   return eyes;
 }
 
@@ -186,7 +181,7 @@ export function battleKit(parent:T.Group){
   for(let j=0;j<18;j++)stud(.249*Math.sin(j*pi/9),1.306,.247*Math.cos(j*pi/9),.012);
   crest(1.215,.255,.061);
   for(let j=0;j<3;j++)plate(mint,-.09+j*.034,1.148,.224,.016,.049,.016,-.41);
-  bake(jacket);
+  pixels(jacket,.009);
   // Each section follows the one before it so the tail swings from the hips.
   const tail:T.Group[]=[];
   let base=jacket;
@@ -230,7 +225,7 @@ export function battleKit(parent:T.Group){
       mesh(paw,new T.ConeGeometry(.015,.046,6),silver,.045*i,-.064,.107).rotation.x=2.86;
       plate(leather,.047*i,-.006,.155,.015,.046,.011,0,boot);
     }
-    for(const g of layers)bake(g);
+    for(const g of layers)pixels(g,.009);
     return layers;
   }
   function animate(t:number,speed:number,air:boolean){

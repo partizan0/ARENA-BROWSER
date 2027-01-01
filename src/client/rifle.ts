@@ -1,25 +1,25 @@
+import {pixels,inlay} from './pixels.ts';
 import * as T from 'three';
 import {gunPulse} from './recoil.ts';
-import {blast,finish,studioLight} from './armory.ts';
+import {blast,studioLight} from './armory.ts';
 import {vaporTexture} from './impacts.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 type Vec=[number,number,number];
 const pi=Math.PI;
 export function createViewModel(renderer:T.WebGLRenderer){
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.045,32);
-  studioLight(renderer,scene);
-  const steel=finish('metal'),grain=finish('wood'),weave=finish('cloth');
-  function material(color:number,map:T.Texture,roughness:number,metalness:number,bumpScale=.003){
-    return new T.MeshStandardMaterial({color,map,roughness,metalness,bumpMap:map,bumpScale});
+  studioLight(scene);
+  const steel='metal',grain='wood',weave='cloth';
+  function material(color:number,name:string,roughness:number,metalness:number){
+    return new T.MeshStandardMaterial({color,name,roughness,metalness});
   }
   const blue=material(0x44566b,steel,.32,.72),dark=material(0x242337,steel,.48,.54),
     black=material(0x101217,steel,.75,.2),edge=material(0x878787,steel,.38,.78),
-    parker=material(0x65758b,steel,.43,.62),wood=material(0xfdb294,grain,.39,.035,.009),
-    walnut=material(0xb5957c,grain,.39,.03,.006),rubber=material(0x29292a,weave,.89,.02),
-    leather=material(0x484644,weave,.62,0,.012),cloth=material(0x475453,weave,.97,0,.016),
-    seams=material(0x9d8e70,weave,.8,0);
+    parker=material(0x65758b,steel,.43,.62),wood=material(0xfdb294,grain,.39,.035),
+    walnut=material(0xb5957c,grain,.39,.03),rubber=material(0x29292a,weave,.89,.02),
+    leather=material(0x484644,weave,.62,0),cloth=material(0x403756,weave,.97,0),
+    seams=material(0xff3476,weave,.8,0);
   const rig=new T.Group(),gun=new T.Group(),mag=new T.Group(),support=new T.Group();
   const bolt=new T.Group();
   scene.add(rig);rig.add(gun,mag,support,bolt);
@@ -86,16 +86,6 @@ export function createViewModel(renderer:T.WebGLRenderer){
       box(edge,.243*side,.216+.009*Math.cos(i),z,.005,.005,.014+.037*(i%3),.001);
     }
   }
-  // Original receiver stamp, inset on the exposed left face.
-  const label=document.createElement('canvas');label.width=512;label.height=128;
-  const ink=label.getContext('2d')!;ink.fillStyle='#c6bca3';
-  ink.font='bold 59px monospace';ink.fillText('FA  07',14,63);
-  ink.font='31px monospace';ink.fillText('Nº  027681',16,103);
-  ink.strokeStyle='#c6bca3';ink.lineWidth=7;
-  ink.beginPath();ink.moveTo(308,103);ink.lineTo(365,12);ink.lineTo(422,103);ink.closePath();ink.stroke();
-  ink.fillRect(359,54,12,42);
-  const stamp=new T.CanvasTexture(label);stamp.colorSpace=T.SRGBColorSpace;stamp.anisotropy=8;
-  piece(new T.PlaneGeometry(.67,.167),new T.MeshBasicMaterial({map:stamp,transparent:true,opacity:.68}),-.232,-.09,1.88,0,-pi/2);
   for(const s of [-1,1]){
     box(dark,s*.229,-.02,.57,.016,.155,.59,.008);
     box(black,s*.239,-.025,.57,.009,.105,.50,.004);
@@ -134,7 +124,7 @@ export function createViewModel(renderer:T.WebGLRenderer){
     box(edge,-.213,.427,z,.012,.009,.12,.003);
   }
   for(const s of [-1,1]){
-    box(phosphor,s*.143,.689,.197,.055,.033,.009,.004);
+    box(phosphor,s*.143,.689,.223,.055,.033,.019,.004);
     box(parker,s*.224,.079,2.67,.032,.25,.18,.012);
     pin(dark,s*.242,.09,2.67,.056,.017);
     pin(edge,s*.254,.09,2.67,.03,.012);
@@ -266,19 +256,22 @@ export function createViewModel(renderer:T.WebGLRenderer){
   oval(leather,.157,-.765,2.098,.324,.448,.333,-.24);
   for(let i=0;i<3;i++)oval(rubber,-.067,-.687-i*.186,1.835+i*.06,.279,.11,.161);
   rod(rubber,[.219,-.58,1.987],[.036,-.497,1.43],.103,.081);
-  // Batch components by finish, keeping moving sections independent.
-  for(const part of [gun,mag,support,bolt]){
-    const batches=new Map<T.Material,T.BufferGeometry[]>();
-    for(const mesh of part.children as T.Mesh<T.BufferGeometry,T.Material>[]){
-      mesh.updateMatrix();
-      const geo=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry;
-      geo.applyMatrix4(mesh.matrix);
-      if(!batches.has(mesh.material))batches.set(mesh.material,[]);
-      batches.get(mesh.material)!.push(geo);
+  group=gun;
+  box(black,-.25,-.073,1.788,.023,.232,.477,.003);
+  box(parker,-.263,-.071,1.788,.022,.188,.429,.003);
+  box(dark,-.275,-.071,1.788,.013,.157,.395,.003);
+  inlay(gun,['1000001001110011111','1100011010001000001','1111111010001000010','1221221010001000100','1111111010001001000','0111110010001001000','0011100001110001000'],[0xffd093,0x23ffdb],.018,-.292,-.075,1.79,'left');
+  for(const side of [-1,1]){
+    for(let j=0;j<7;j++){
+      box(black,side*.11,.468,.516+j*.084,.083,.024,.038,.002,0,.32*side);
+      box(edge,side*.11,.481,.527+j*.084,.076,.016,.016,.002,0,.32*side);
     }
-    part.clear();
-    for(const [m,list] of batches)part.add(new T.Mesh(mergeGeometries(list),m));
+    for(let j=0;j<3;j++){
+      box(dark,side*.195,.196,3.05+j*.123,.041,.062,.062,.002);
+      box(enamel,side*.224,.201,3.05+j*.123,.024,.035,.035,.002);
+    }
   }
+  for(const part of [gun,mag,bolt,support])pixels(part,.015);
   const flash=new T.Group();rig.add(flash);flash.position.z=-4.48;
   const flame=new T.MeshBasicMaterial({color:0xffcb5b,blending:T.AdditiveBlending,transparent:true,depthWrite:false});
   for(let i=0;i<9;i++){
@@ -322,14 +315,13 @@ export function createViewModel(renderer:T.WebGLRenderer){
       oval(band,x,h-.22,.265,.054,.167,.025,.04,0,-.25);
     }
     oval(fur,-side*.39,-.02,-.17,.226,.24,.19);
+    pixels(group,.023);
     return group;
   });
   let lower=0;
-  function abilityPose(t:number,dt:number,elapsed:number,gripping:boolean,cat:boolean){
+  function abilityPose(t:number,dt:number,elapsed:number,gripping:boolean){
     const active=elapsed<.64||gripping;
     lower=lerp(lower,active?1:0,24,dt);
-    cloth.color.setHex(cat?0x403756:0x475453);
-    seams.color.setHex(cat?0xff3476:0x9d8e70);
     for(let i=0;i<2;i++){
       const side=2*i-1,paw=paws[i];
       const u=(elapsed-i*.24)/.34;

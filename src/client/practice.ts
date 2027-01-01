@@ -173,7 +173,7 @@ export function practice(scene:T.Scene, state:Combat, walls:T.Box3[]){
       damage(state,'player',guard);
     }
   }
-  return {shock(t:number){dizzy=t+3;attack=0},place,trace,update,slash,cast,ram,hand,position:drone.position,
+  return {shock(t:number,duration=3){dizzy=Math.max(dizzy,t+duration);attack=0},place,trace,update,slash,cast,ram,hand,position:drone.position,
     get active(){return drone.visible&&state.rival>0},
     rocketHit(dir:T.Vector3,t:number){
       damage(state,'rival',launcher.damage);

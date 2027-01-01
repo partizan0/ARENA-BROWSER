@@ -8,7 +8,9 @@
 #front .kicker{display:flex;align-items:center;gap:.8em}
 #front .kicker i{height:2px;width:2.7em;background:#50ffde}
 .front #roster .poster{background:radial-gradient(ellipse at 70% 52%,#443769 0%,#161930 47%,#070915 88%)}
-.front #roster .poster:before{background:linear-gradient(112deg,#125683 35%,#47ffdf 65%,#14152c 65% 66%,#ffb83e 66%,#ec3454 90%);clip-path:polygon(52% 0,100% 0,100% 80%,73% 100%,34% 100%,48% 50%,39% 56%)}
+.front #roster .poster:before{background:linear-gradient(112deg,#125683 35%,#47ffdf 58%,#14152c 58% 59%,#a273ff 59% 72%,#14152c 72% 73%,#ffb83e 73%,#ec3454 90%);clip-path:polygon(52% 0,100% 0,100% 80%,73% 100%,34% 100%,48% 50%,39% 56%)}
+.front #roster .poster:after{background:linear-gradient(0deg,#090c1d 0%,transparent 36%),conic-gradient(#13182c2e 25%,transparent 0 50%,#13182c2e 0 75%,transparent 0) 0 0/10px 10px}
+.front #front button{clip-path:polygon(0 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
 .front .poster div:before{background:#ff4268;top:15vh;right:-24vw;transform:rotate(-48deg) skew(-32deg);box-shadow:0 -2.5vh 0 -2vh #fff9db,0 3vh 0 -2.2vh #ff4268}
 .front .poster div:after{background:#29ffde;top:79vh;right:-18%;box-shadow:0 2.9vh 0 -.9vh #29ffde}
 .front #roster .poster:after{background:linear-gradient(0deg,#090a19 0%,transparent 29%),radial-gradient(#1118316b 1.4px,transparent 1.7px) 0 0/6px 6px}
@@ -31,10 +33,15 @@
 #roomCode{display:block;letter-spacing:.14em;color:#53ffde;font-size:2.3em;margin:.4em 0}
 #options{position:fixed;inset:0;background:#090b1cc7;backdrop-filter:blur(7px);display:grid;place-items:center;z-index:10}
 #options section{background:#171b2f;border-top:4px solid #50ffde;padding:2em;max-height:95vh;overflow:auto}
-#options input{display:block;width:100%;accent-color:#50ffde;margin:1.2em 0 1.8em}
+#options h2{font:italic 900 1.48em Arial;margin:.45em 0 .8em}
+#options input{display:block;width:100%;accent-color:#50ffde;margin:.5em 0 1em;cursor:pointer}
+@media(max-height:680px){#options section{padding:1em 1.5em;font-size:14px}#options input{margin:.25em 0 .6em}}
 #options output{color:#50ffde}
 #roster #back{width:auto;font-size:.58em;margin:0 0 0 1em}
 #clock,#summary{position:fixed;z-index:3;left:50%;transform:translateX(-50%);background:#101328eb;text-align:center;color:white;padding:.6em 1.2em;pointer-events:none;border-bottom:2px solid #51ffdf}
-#clock{top:8vh;font-size:clamp(12px,1.45vh,20px);letter-spacing:.06em}
+#clock{top:max(46px,8vh);padding:.32em 1.1em;white-space:nowrap;font:700 clamp(11px,1.55vh,18px) Arial,sans-serif;font-variant-numeric:tabular-nums;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,7px 100%)}
+#clock strong{font:900 1.55em/1.1 Consolas,monospace;letter-spacing:.04em;vertical-align:middle}
+#clock span{display:inline-block;min-width:9em;vertical-align:middle;color:#77ffea}
+#clock span:empty{display:none}
 #summary{top:40%;font:italic 900 3vw 'Arial Black',Arial}
 @media(max-width:800px){#front,#options section{width:min(88vw,420px)}#front{left:3vw;background:#0e1022ca}#front h1{font-size:9vw}}

@@ -31,6 +31,6 @@ export const roster = {
 };
 export type Character=keyof typeof roster;
 export const claw={range:5,first:.103,interval:.24,launch:.64,damage:10,cooldown:35,speed:16,lift:12};
-export const mount={duration:4,cooldown:14,damage:35,stun:1.5,speed:16};
+export const mount={duration:4,cooldown:14,damage:5,stun:1.5,speed:16};
 export const reach={range:22,cooldown:8,speed:60,pull:24};
 export const dodge={length:3,cooldown:3,ticks:12};

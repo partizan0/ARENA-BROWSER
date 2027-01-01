@@ -1,3 +1,7 @@
+import {tide} from '../client/tide.ts';
+import {exposure} from '../client/lava.ts';
+import {melee,inReach} from '../client/salmon.ts';
+import {turn} from '../client/playback.ts';
 import {suit,activate,protection,launch,stepBombs,trail} from '../client/cadet.ts';
 import {track,tracking,hitZones,trace} from '../client/hitbox.ts';
 import {WebSocket,WebSocketServer} from 'ws';
@@ -14,14 +18,18 @@ import {createPlayer,move,tick,type Player} from '../client/motion.ts';
 import {roster,claw,mount,reach,type Character} from '../client/characters.ts';
 import {connect,loadout,refill,reload,updateCombat,shotDamage} from '../client/combat.ts';
 
+type Snapshot={seq:number,at:number,revision:number,pos:T.Vector3,pose:ReturnType<typeof tracking>,ride:boolean,small:boolean,guard:boolean};
+function movement(){
+  return {seq:0,stamp:-1,tokens:12,history:[] as Snapshot[],pending:0};
+}
 function fighter(ws:WebSocket){
-  return {ws,suit:suit(),pose:tracking(),hero:'cadete' as Character,vote:null as Arena|null,pos:new T.Vector3(),state:loadout(),wins:0,
+  return {ws,lavaDamage:exposure(),motion:movement(),suit:suit(),pose:tracking(),hero:'cadete' as Character,vote:null as Arena|null,pos:new T.Vector3(),state:loadout(),wins:0,
     hook:null as null|{ray:T.Ray,last:number,length:number,limit:number,caught:number},
     slash:null as null|{start:number,second:boolean,body:Player,steps:number},
-    rockets:0,nextRocket:0,revision:0,stun:0,q:0,ride:0,dodge:0,ramUntil:0,poseAt:0};
+    rockets:0,nextMelee:0,revision:0,stun:0,q:0,ride:0,dodge:0,ramUntil:0,poseAt:0};
 }
 type Fighter=ReturnType<typeof fighter>;
-type Duel={pair:Fighter[],phase:'pick'|'round'|'break'|'done',round:number,until:number,map:Arena,
+type Duel={stage?:ReturnType<typeof tide>,pair:Fighter[],phase:'pick'|'round'|'break'|'done',round:number,until:number,map:Arena,
   started:number,armor:ReturnType<typeof armorDrops>,tracks:ReturnType<typeof lifts>,walls:T.Box3[],blocks:typeof solids,serial:number,
   flying:{id:number,r:Rocket,target:Fighter,last:number}[]};
 const maps=new Map<Arena,T.Box3[]>();
@@ -57,13 +65,15 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
     m.phase='round';m.round++;m.until=Date.now()+roundMs;
     m.started=(m.until-roundMs)*.001;m.tracks=lifts(m.map);m.flying=[];
     m.armor=armorDrops(m.map);
-    m.walls=maps.get(m.map)!.concat(m.tracks.map(l=>l.box));
-    m.blocks=terrain.get(m.map)!.blocks.concat(m.tracks.map(l=>l.block));
+    m.stage=tide(m.map,terrain.get(m.map)!.blocks,maps.get(m.map)!);
+    m.walls=m.stage.walls.concat(m.tracks.map(l=>l.box));
+    m.blocks=m.stage.blocks.concat(m.tracks.map(l=>l.block));
     m.pair.forEach((p,i)=>{
       const side=(i+m.round-1)%2,s=spawns[side];
       p.pos.set(s.x,s.y,s.z);
-      p.suit=suit();p.pose=tracking();p.hook=null;p.revision=0;
-      p.rockets=p.nextRocket=0;
+      p.lavaDamage=exposure();
+      p.suit=suit();p.pose=tracking();p.motion=movement();p.hook=null;p.revision=0;
+      p.rockets=p.nextMelee=0;
       p.state=loadout(p.hero==='tocon',p.hero==='anarcogato');
       p.slash=null;p.q=p.ride=p.stun=p.ramUntil=p.dodge=p.poseAt=0;
       send(p,{type:'round',index:i,side,heroes:m.pair.map(a=>a.hero),map:m.map,round:m.round,score:m.pair.map(a=>a.wins),ms:roundMs});
@@ -142,6 +152,17 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
   function zonesFor(p:Fighter,t:number){
     return hitZones(p.hero,p.pos,p.pose,t,t<p.ramUntil,t<p.suit.cat,t<p.suit.guard);
   }
+  // Clients identify two adjacent server samples, never a position or hit result.
+  function viewedZones(p:Fighter,t:number,view:unknown){
+    const history=p.motion.history;
+    if(typeof view!=='number'||!Number.isFinite(view)||view<1||view>p.motion.seq)return zonesFor(p,t);
+    const i=history.length-1-(p.motion.seq-Math.floor(view));
+    const a=history[i],b=history[i+1]??a;
+    if(!a||a.revision!==p.revision||t-a.at>.22||b.at-a.at>.22)return zonesFor(p,t);
+    const f=view-a.seq,near=f<.5?a:b;
+    const pose={...near.pose,yaw:turn(a.pose.yaw,b.pose.yaw,f),phase:T.MathUtils.lerp(a.pose.phase,b.pose.phase,f)};
+    return hitZones(p.hero,a.pos.clone().lerp(b.pos,f),pose,near.at,near.ride,near.small,near.guard);
+  }
   function guard(v:Fighter,t:number,src:T.Vector3){
     return protection(v.suit,t,v.pose.yaw,src,v.pos);
   }
@@ -168,6 +189,7 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
   }
   function advanceWeapons(m:Duel,now:number){
     const time=now-m.started;
+    m.stage?.update(time);
     for(const l of m.tracks)l.move(time);
     for(let i=m.flying.length-1;i>=0;i--){
       const f=m.flying[i],{r,target,id}=f;
@@ -197,6 +219,19 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
     for(const m of new Set(active.values())){
       if(m.phase==='round'&&now<m.until){
         const [a,b]=m.pair;
+        if(m.map==='caldera'){
+          let burned=false;
+          for(const player of m.pair){
+            const loss=player.lavaDamage(now*.001-m.started,player.pos);
+            if(!loss)continue;
+            player.state.player=Math.max(0,player.state.player-loss);
+            burned=true;
+          }
+          if(burned){
+            vitals(m);
+            if(!a.state.player||!b.state.player){finish(m);continue}
+          }
+        }
         advanceSuit(m,a,b,now*.001);
         if(m.phase==='round')advanceSuit(m,b,a,now*.001);
         if(m.phase!=='round')continue;
@@ -263,12 +298,25 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
       if(m.phase!=='round'||d.round!==m.round)return;
       if(Date.now()>=m.until)return finish(m);
       const rival=m.pair[0]===p?m.pair[1]:m.pair[0],now=Date.now()*.001;
+      if(d.type==='syncMap'&&Number.isFinite(d.sent)){
+        send(p,{type:'mapClock',sent:d.sent,elapsed:now-m.started});return;
+      }
       const walls=m.walls;
       if(d.type==='pose'&&vec(d.pos)&&Number.isFinite(d.yaw)){
         if(rival.slash||rival.hook?.caught||(d.revision??0)!==p.revision)return;
         const [x,y,z]=d.pos;
-        if(Math.abs(x)>halfX||Math.abs(z)>halfZ||y<0||y>42||now-p.poseAt<.016)return;
-        track(p.pose,readPresence(d,p.state.cat),d.yaw,new T.Vector3(x,y,z).sub(p.pos),now-p.poseAt,now);
+        if(Math.abs(x)>halfX||Math.abs(z)>halfZ||y<0||y>42)return;
+        const motion=p.motion;
+        // Bursty TCP delivery is normal. Rate-limit over time, not between arrivals.
+        const gap=Math.max(0,now-p.poseAt);
+        const tokens=Math.min(12,motion.tokens+gap*60);
+        if(tokens<1)return;
+        const stamp=typeof d.stamp==='number'&&Number.isFinite(d.stamp)&&d.stamp>=0?d.stamp:
+          (motion.stamp<0?0:motion.stamp+Math.max(gap,.001));
+        if(stamp<=motion.stamp)return;
+        const dt=motion.stamp<0?0:stamp-motion.stamp;
+        motion.tokens=tokens-1;motion.stamp=stamp;
+        track(p.pose,readPresence(d,p.state.cat),d.yaw,new T.Vector3(x,y,z).sub(p.pos),dt,now);
         p.poseAt=now;p.pos.set(x,y,z);
         const time=now-m.started;
         const spot=collectArmor(m.armor,p.pos,p.state,time);
@@ -282,14 +330,24 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
           both(m,{type:'pickup',track:index,owner:m.pair.indexOf(p),ready:l.ready});
           break;
         }
-        send(rival,{type:'pose',pos:d.pos,yaw:d.yaw,ride:now<p.ramUntil,phase:p.pose.phase,...p.pose.frame});return;
+        motion.pending|=p.pose.frame.events;
+        if(rival.ws.bufferedAmount>4096)return;
+        const seq=++motion.seq,ride=now<p.ramUntil;
+        motion.history.push({seq,at:now,revision:p.revision,pos:p.pos.clone(),pose:{...p.pose},
+          ride,small:now<p.suit.cat,guard:now<p.suit.guard});
+        if(motion.history.length>24)motion.history.shift();
+        send(rival,{type:'pose',seq,stamp,pos:d.pos,yaw:d.yaw,ride,phase:p.pose.phase,...p.pose.frame,events:motion.pending});
+        motion.pending=0;return;
       }
       if(d.type==='suit'&&p.state.bow){
         if(d.key!=='lower'&&(now<p.stun||rival.slash||rival.hook?.caught))return;
         if(activate(p.suit,d.key,now))send(rival,{type:'suit',key:d.key});
         return;
       }
-      if(now<p.stun||rival.slash||rival.hook?.caught||p.hook)return;
+      if(now<p.stun||rival.slash||rival.hook?.caught||p.hook||(d.type==='rocket'&&now<p.suit.cat)){
+        if(d.type==='rocket'&&p.rockets)send(p,{type:'deniedRocket',shot:d.shot});
+        return;
+      }
       const state=p.state,eye=p.pos.clone();eye.y+=now<p.suit.cat?.44:1.62;
       const center=rival.pos.clone();center.y+=now<rival.suit.cat?.34:.94;
       const delta=center.clone().sub(eye),distance=delta.length();
@@ -300,6 +358,21 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
       function hit(base:number,skill=false,id?:string){
         state.rival=rival.state.player;
         connect(state,now,skill?'skill':'shot',base*guard(rival,now,p.pos),id,rival.state);
+      }
+      if(d.type==='melee'){
+        if(!vec(d.dir)||now<p.nextMelee)return;
+        const dir=new T.Vector3().fromArray(d.dir).normalize();
+        if(!dir.lengthSq())return;
+        p.nextMelee=now+melee.cooldown;
+        send(rival,{type:'gesture',name:'salmon'});
+        if(!inReach(eye,dir,center,walls))return;
+        hit(melee.damage,true);
+        rival.stun=Math.max(rival.stun,now+melee.stun);rival.ramUntil=0;
+        send(rival,{type:'force',seconds:melee.stun});
+        both(m,{type:'slap',pos:center.toArray()});
+        vitals(m);impact(m,p);
+        if(!rival.state.player)finish(m);
+        return;
       }
       if(d.type==='skill'&&state.triple&&vec(d.dir)&&now>=p.q){
         const dir=new T.Vector3().fromArray(d.dir).normalize();
@@ -318,13 +391,12 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
         return;
       }
       if(d.type==='rocket'){
-        if(!p.rockets||now+.04<p.nextRocket||!vec(d.dir))return;
+        if(!p.rockets||!vec(d.dir))return;
         const dir=new T.Vector3().fromArray(d.dir);
         if(dir.lengthSq()<.001)return;
-        p.nextRocket=Math.max(now,p.nextRocket)+launcher.interval;
         p.rockets--;
         m.flying.push({id:++m.serial,r:rocket(eye,dir),target:rival,last:now});
-        send(p,{type:'launched',ammo:p.rockets});
+        send(p,{type:'launched',ammo:p.rockets,id:m.serial,shot:d.shot});
         send(rival,{type:'flash',weapon:'rocket',empty:p.rockets===0,dir:dir.normalize().toArray()});return;
       }
       if(p.rockets&&(d.type==='fire'||d.type==='reload'))return;
@@ -350,7 +422,7 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=4000){
         const shotAt=Math.max(now,Math.min(now+.065,Math.max(state.next,state.ready)));
         if(!updateCombat(state,shotAt,true,scoped))return;
         send(rival,{type:'flash',weapon:state.bow?'bow':state.triple?'shotgun':scoped?'sniper':'rifle',dir:d.dirs[0],reload:!!state.ready});
-        const zones=zonesFor(rival,now);
+        const zones=viewedZones(rival,now,d.view);
         let total=0;
         for(const a of d.dirs){
           const ray=new T.Ray(eye,new T.Vector3().fromArray(a).normalize());

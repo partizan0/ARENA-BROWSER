@@ -36,17 +36,33 @@ async function until(fn){
   assert.fail('Timeout in lobby');
 }
 try{
+  const practice=client();
+  practice.app.choose('cadete','faro');
+  assert.equal(practice.get('clock').hidden,false);
+  assert.equal(practice.get('elapsedTime').textContent,'00:00');
+  practice.app.clock(120.25);
+  assert.equal(practice.get('elapsedTime').textContent,'02:00');
+  practice.app.back();assert.equal(practice.get('clock').hidden,true);
   const a=client();a.click('prefs');assert.ok(a.app.paused);
   a.get('normal').value='135';a.get('normal').oninput();
+  a.get('volume').value='42';a.get('volume').oninput();
+  a.get('music').value='0';a.get('music').oninput();
   a.get('optic').value='32';a.get('optic').oninput();a.click('resume');
   a.click('private');a.click('create');
   await until(()=>a.get('link').value);
   const b=client(a.get('link').value);
+  assert.equal(b.get('volumeVal').textContent,'42%');
+  assert.equal(b.get('musicVal').textContent,'0%');
   assert.equal(b.app.sensitivity(1),.000021*32);assert.equal(b.app.sensitivity(0),.000021*135);
   await until(()=>a.app.choosing&&b.app.choosing);
   a.app.choose('anarcogato','faro');b.app.choose('tocon','caldera');
   await until(()=>a.app.playing&&b.app.playing);
   assert.equal(a.events[0].ms,600000);
+  assert.equal(a.get('remainingTime').textContent,'Quedan 10:00');
+  a.app.clock(125.9);
+  assert.equal(a.get('elapsedTime').textContent,'02:05');
+  assert.equal(a.get('remainingTime').textContent,'Quedan 07:55');
+  a.app.clock(601);assert.equal(a.get('remainingTime').textContent,'Quedan 00:00');
   assert.equal(a.events[0].map,b.events[0].map);
   a.app.back();await until(()=>!b.app.online);
   a.click('queue');b.click('queue');

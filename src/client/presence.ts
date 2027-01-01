@@ -1,7 +1,7 @@
 import type {Player} from './motion.ts';
 export const soundBits={step:1,jump:2,land:4,dash:8,climb:16,mount:32,pad:64,wing:128,scope:256};
 export type MovementSound=keyof typeof soundBits;
-export type Cue=MovementSound|'hook'|'claw'|'ram'|'reload'|'hit'|'pickup'|'catch'|'hurt'|'dodge'|'rush'|'cat'|'guard'|'lower'|'bomb'|'shock'|'pop';
+export type Cue=MovementSound|'hook'|'claw'|'ram'|'reload'|'hit'|'pickup'|'catch'|'hurt'|'dodge'|'rush'|'cat'|'guard'|'lower'|'bomb'|'shock'|'pop'|'salmon'|'slap';
 export function footsteps(){
   let distance=0,wing=0,bits=0,aimed=false;
   function cue(name:MovementSound){bits|=soundBits[name]}

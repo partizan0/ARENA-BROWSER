@@ -1,3 +1,5 @@
+import {abilityFX} from './abilityFX.ts';
+import {melee,inReach,salmonView} from './salmon.ts';
 import './feedback.css';
 import {suit,activate,launch,protection,trail,stepBombs,specs} from './cadet.ts';
 import {cadetView,cadetFX} from './cadetView.ts';
@@ -7,7 +9,12 @@ import {armorMax,collectArmor} from './armor.ts';
 import {launcher,rocket,advanceRocket,blastDirection,impulse,type Rocket} from './rockets.ts';
 import {damage,connect} from './combat.ts';
 import {rocketScene,launcherView} from './rocketView.ts';
-import {makeWorld} from './world.ts';
+import {pixelHarbor} from './pixelHarbor.ts';
+import {exposure,flood,waveAge} from './lava.ts';
+let lavaDamage=exposure(),inCaldera=false;
+import {tide,period,zones} from './tide.ts';
+import {score,silence} from './music.ts';
+let arenaStart=0,cycle=0,nextSync=0,haveClock=false;
 import {createPlayer, move, tick} from './motion.ts';
 import {solids, spawns,chooseArena,type Arena} from './arena.ts';
 import {caldera} from './caldera.ts';
@@ -47,8 +54,11 @@ const model=createViewModel(renderer),elder=elderView(renderer);
 const drawCadet=cadetView(renderer),fx=cadetFX();
 const local=suit(),remote=suit();
 const positions:T.Vector3[][]=[[],[]];
+const sparks=abilityFX(),drawSalmon=salmonView(renderer);
+let swingAt=-10,nextSpark=0;
+const predicted=new Map<number,{r:Rocket,at:number,confirmed:number}>();
 const drawLauncher=launcherView(renderer);
-let rockets=0,nextRocket=0,rocketShot=-10,roundStart=0,serial=0;
+let rockets=0,rocketShot=-10,roundStart=0,serial=0;
 const flying:{id:number,r:Rocket}[]=[];
 renderer.autoClear=false;
 const c=loadout(),ammo=ui('ammo'),ammoNumber=ammo.querySelector('output')!;
@@ -119,16 +129,17 @@ function motionPulse(color:string,ms:number){
 let pendingSounds=0,oldHealth=100,oldRival=100;
 function setup(id:Arena){
   const panels:T.Box3[]=[],scene=new T.Scene();
-  const animate=(id==='faro'?makeWorld:caldera)(scene,panels);
-  const hitBoxes=solids.map(b=>new T.Box3(new T.Vector3(b.x-b.w/2,b.base,b.z-b.d/2),new T.Vector3(b.x+b.w/2,b.top,b.z+b.d/2)));
+  const stage=tide(id,solids,solids.map(b=>new T.Box3(new T.Vector3(b.x-b.w/2,b.base,b.z-b.d/2),new T.Vector3(b.x+b.w/2,b.top,b.z+b.d/2))));
+  const animate=id==='faro'?pixelHarbor(scene,stage):caldera(scene,panels);
+  const hitBoxes=stage.walls.slice();
   const arsenal=rocketScene(scene,id);
   hitBoxes.push(...arsenal.tracks.map(l=>l.box));
-  const blocks=solids.concat(arsenal.tracks.map(l=>l.block));
-  return {scene,animate,panels,hitBoxes,arsenal,blocks,armor:armorView(scene,id),targetDrone:practice(scene,c,hitBoxes),hits:impacts(scene)};
+  const blocks=stage.blocks.concat(arsenal.tracks.map(l=>l.block));
+  return {stage,scene,animate,panels,hitBoxes,arsenal,blocks,armor:armorView(scene,id),targetDrone:practice(scene,c,hitBoxes),hits:impacts(scene)};
 }
 const levels=new Map<Arena,ReturnType<typeof setup>>();
-let {scene,animate,panels,hitBoxes,targetDrone,hits,arsenal,blocks,armor}=setup('faro');
-levels.set('faro',{scene,animate,panels,hitBoxes,targetDrone,hits,arsenal,blocks,armor});
+let {stage,scene,animate,panels,hitBoxes,targetDrone,hits,arsenal,blocks,armor}=setup('faro');
+levels.set('faro',{stage,scene,animate,panels,hitBoxes,targetDrone,hits,arsenal,blocks,armor});
 let mountKey=false,stepKey=false,hookTime=-100,barrel=0;
 const rider=new T.Vector3();
 let aim=0,shot=-10,heavy=false,reloadStage=0,turnX=0,turnY=0;
@@ -140,10 +151,15 @@ const hasPowers=()=>roster[character].powers;
 const feedback=ui('feedback');
 const spray=newSpray(),reticle=ui('reticle');
 const enemy=opponent();
-function remoteCue(name:Cue){
-  audio.spatial(enemy.target,camera,()=>audio.cue(name),name==='step'?28:52);
+function localCue(name:Cue){
+  audio.cue(name);
+  sparks.burst(name,camera.position,camera.getWorldDirection(new T.Vector3()));
 }
-let stunned=0,revision=0,dragging=false,hooked=false,sentAt=0;
+function remoteCue(name:Cue){
+  sparks.burst(name,enemy.root.position.clone().add(new T.Vector3(0,1,0)));
+  audio.spatial(enemy.root.position,camera,()=>audio.cue(name),name==='step'?28:52);
+}
+let stunned=0,revision=0,dragging=false,hooked=false,nextPose=0;
 const onlineHand=new T.Vector3();
 const menu=selector(renderer,(id,practiceOn,map)=>{
   audio.unlock();
@@ -154,14 +170,18 @@ function enter(id:Character,practiceOn:boolean,map:Arena,side:number){
   chooseArena(map);
   document.title=(map==='faro'?'Faro 07':'La Caldera')+' — Browser Arena';
   if(!levels.has(map))levels.set(map,setup(map));
-  ({scene,animate,panels,hitBoxes,targetDrone,hits,arsenal,blocks,armor}=levels.get(map)!);
+  ({stage,scene,animate,panels,hitBoxes,targetDrone,hits,arsenal,blocks,armor}=levels.get(map)!);
   character=id;training=practiceOn;choosing=false;
   document.body.classList.remove('choosing');
   renderer.setClearColor(0x000000,1);
   renderer.shadowMap.needsUpdate=true;
+  arenaStart=performance.now()*.001;cycle=nextSync=0;haveClock=false;
+  inCaldera=map==='caldera';
+  stage.update(0);silence();
   reset(side);
 }
 function home(){
+  silence();
   document.title='Browser Arena';
   choosing=true;clear();enemy.root.removeFromParent();document.exitPointerLock();
   document.body.classList.add('choosing');menu.select(character);
@@ -169,6 +189,12 @@ function home(){
 const front=lobby(home,capture,clear,d=>{
   const t=performance.now()*.001;
   switch(d.type){
+    case 'mapClock':{
+      if(d.sent<arenaStart-.5||t-d.sent>1)break;
+      const estimate=(t+d.sent)*.5-d.elapsed;
+      arenaStart=haveClock?arenaStart+T.MathUtils.clamp(estimate-arenaStart,-.015,.015):estimate;
+      haveClock=true;break;
+    }
     case 'suit':
       activate(remote,d.key,t);enemy.gesture(d.key,t);remoteCue(d.key);break;
     case 'particles':
@@ -184,10 +210,25 @@ const front=lobby(home,capture,clear,d=>{
       arsenal.tracks[d.track].ready=d.ready;
       if(d.owner===d.index)equip();else {enemy.equip(true);remoteCue('pickup')}
       break;
-    case 'launched':launched(t,d.ammo);break;
+    case 'slap':slap(new T.Vector3().fromArray(d.pos));break;
+    case 'deniedRocket':
+      if(predicted.delete(d.shot)){
+        arsenal.hide(d.shot);rockets=Math.min(launcher.ammo,rockets+1);
+      }
+      break;
+    case 'launched':{
+      const missile=predicted.get(d.shot);
+      if(missile)missile.confirmed=d.id;
+      break;
+    }
     case 'missile':{
       const pos=new T.Vector3().fromArray(d.pos),dir=new T.Vector3().fromArray(d.dir);
-        if(d.result)explode(d.id,pos,dir,t,d.result==='hit',d.result==='floor');
+      const own=Array.from(predicted).find(([,value])=>value.confirmed===d.id);
+      if(own){
+        if(!d.result)break;
+        arsenal.hide(own[0]);predicted.delete(own[0]);
+      }
+      if(d.result)explode(d.id,pos,dir,t,d.result==='hit',d.result==='floor');
       else arsenal.show(d.id,pos,dir);
       break;
     }
@@ -205,7 +246,7 @@ const front=lobby(home,capture,clear,d=>{
       if(d.hp[d.index]<c.player)hurt(c.player-d.hp[d.index]);
       if(d.hp[1-d.index]<c.rival){
         const lost=c.rival-d.hp[1-d.index];
-        audio.spatial(enemy.target,camera,()=>audio.damage(rivalHero,lost),80);
+        audio.spatial(enemy.root.position,camera,()=>audio.damage(rivalHero,lost),80);
         enemy.hit(t);
       }
       c.player=d.hp[d.index];c.rival=d.hp[1-d.index];
@@ -227,10 +268,10 @@ const front=lobby(home,capture,clear,d=>{
     }
     case 'flash':
       enemy.shoot(t,d.weapon,d.dir,d.reload,d.empty);
-      audio.spatial(enemy.target,camera,()=>{
+      audio.spatial(enemy.root.position,camera,()=>{
         if(d.weapon==='rocket')audio.rocket();
         else if(d.weapon==='bow')audio.bow();
-        else if(d.weapon==='bomb')audio.cue('bomb');
+        else if(d.weapon==='bomb'){audio.cue('bomb');sparks.burst('bomb',enemy.root.position.clone().add(new T.Vector3(0,.45,0)))}
         else audio.shot(d.weapon==='sniper',d.weapon==='shotgun');
       },128);
       break;
@@ -254,7 +295,7 @@ const front=lobby(home,capture,clear,d=>{
     case 'scratch':swipe(d.index);break;
     case 'clawPose':enemy.forced(d.pos,t);break;
     case 'force':
-      clear();p.vx=p.vz=p.ride=p.dash=p.climb=0;stunned=t+d.seconds;tell('Aturdido',d.seconds);
+      clear();p.vx=p.vz=p.ride=p.dash=p.climb=p.buffer=0;stunned=Math.max(stunned,t+d.seconds);tell('Aturdido',d.seconds);
   }
 });
 function tell(text:string,duration=.9){
@@ -274,13 +315,14 @@ function swipe(index:number){
 }
 function armorNotice(){audio.cue('pickup');tell('Armadura · −10 % de daño',1.4)}
 function reset(side:number){
+  lavaDamage=exposure(Math.max(0,performance.now()*.001-arenaStart));
   Object.assign(local,suit());Object.assign(remote,suit());positions[0]=[];positions[1]=[];
   lastHead=-10;tierUntil=0;levelsHeard.fill(0);expires.fill(0);
   for(const el of [chain,critical,injury])el.getAnimations().forEach(a=>a.cancel());
   gait.reset();pendingSounds=0;oldHealth=oldRival=100;
   armor.reset();
-  arsenal.reset();flying.length=0;rockets=nextRocket=0;rocketShot=-10;roundStart=performance.now()*.001;
-  stunned=revision=sentAt=0;dragging=hooked=false;
+  arsenal.reset();flying.length=0;predicted.clear();sparks.reset();swingAt=-10;rockets=0;rocketShot=-10;roundStart=performance.now()*.001;
+  stunned=revision=nextPose=0;dragging=hooked=false;
   spawnSide=side;
   Object.assign(p,createPlayer(),spawns[side]);
   yaw=-1.04+side*Math.PI;
@@ -304,13 +346,27 @@ function useSuit(key:'rush'|'cat'|'guard'|'lower'){
   }
   if(key==='cat')controls.cancel();
   front.send('suit',{key});
-  audio.cue(key);if(key!=='lower')motionPulse('#56ffe597',260);
+  localCue(key);if(key!=='lower')motionPulse('#56ffe597',260);
 }
 function detonate(pos:T.Vector3,t:number){
-  fx.pop(pos,t);
+  fx.pop(pos,t);sparks.burst('pop',pos);
   audio.spatial(pos,camera,()=>audio.cue('pop'),80);
 }
 
+function slap(pos:T.Vector3){
+  sparks.burst('slap',pos);
+  audio.spatial(pos,camera,()=>audio.cue('slap'));
+}
+function fishStrike(t:number){
+  if(t<swingAt+melee.cooldown){tell('Salmón · '+(swingAt+melee.cooldown-t).toFixed(1)+' s',.3);return}
+  if(t-clawStart<claw.launch||targetDrone.extending||hooked)return;
+  swingAt=t;controls.cancel();localCue('salmon');
+  const dir=camera.getWorldDirection(new T.Vector3());
+  if(front.online)front.send('melee',{dir:dir.toArray()});
+  else if(targetDrone.active&&inReach(camera.position,dir,targetDrone.position,hitBoxes)){
+    connect(c,t,'skill',melee.damage);targetDrone.shock(t,melee.stun);slap(targetDrone.position);
+  }
+}
 function clear(){if(local.guard)useSuit('lower');keys.clear();climb=jump=dash=mountKey=stepKey=false;controls.cancel()}
 window.addEventListener('blur',clear);
 function keyCode(e:KeyboardEvent){
@@ -337,6 +393,7 @@ window.addEventListener('keydown',e=>{
   if(code==='Space')e.preventDefault();
   if(e.repeat)return;
   keys.add(code);
+  if(code==='KeyF'&&locked){fishStrike(performance.now()*.001);return}
   if(code==='Space')jump=true;
   if(code==='ShiftLeft'||code==='ShiftRight'){
     if(c.bow){if(locked)useSuit('rush');return}
@@ -357,7 +414,7 @@ window.addEventListener('keydown',e=>{
     const t=performance.now()*.001;
     if(t<hookTime+reach.cooldown)tell('Brazo · '+Math.ceil(hookTime+reach.cooldown-t)+' s');
     else if(targetDrone.cast(camera.position,camera.getWorldDirection(new T.Vector3()))){
-      hookTime=t;controls.cancel();audio.cue('hook');
+      hookTime=t;controls.cancel();localCue('hook');
       front.send('skill',{dir:camera.getWorldDirection(new T.Vector3()).toArray()});
     }
   }
@@ -369,7 +426,7 @@ window.addEventListener('keydown',e=>{
   }
   if(code==='KeyR'&&!rockets&&performance.now()*.001>=local.cat){reload(c,performance.now()*.001);front.send('reload')}
   if(front.online)return;
-  if(code==='KeyF')reset(spawnSide);
+  if(code==='KeyB')reset(spawnSide);
   if(code==='KeyT')reset(1-spawnSide);
   if(code==='KeyP'){training=!training;reset(spawnSide)}
 });
@@ -401,6 +458,16 @@ renderer.domElement.addEventListener('mousedown',e=>{
     return;
   }
   if((c.ready&&!rockets&&performance.now()*.001>=local.cat)||roundEnd||p.grip||performance.now()*.001-clawStart<claw.launch)return;
+  if(e.button===0&&rockets&&performance.now()*.001>=local.cat){
+    const t=performance.now()*.001;
+    if(t-swingAt<melee.duration||targetDrone.extending||hooked)return;
+    const dir=camera.getWorldDirection(new T.Vector3()),id=++serial;
+    if(front.online){
+      if(!front.send('rocket',{dir:dir.toArray(),shot:id}))return;
+      predicted.set(id,{r:rocket(camera.position,dir),at:t,confirmed:-1});
+    }else flying.push({id,r:rocket(camera.position,dir)});
+    launched(t,rockets-1);return;
+  }
   if(e.button===0){controls.leftDown();if(c.bow||c.triple||rockets)controls.leftUp()}
   if(e.button===2&&!rockets)controls.rightDown(performance.now()*.001);
 });
@@ -434,7 +501,7 @@ function fire(t:number,spread:number,scoped:boolean){
     barrel=2-c.ammo;
     for(const pellet of pelletPattern(Math.random()*Math.PI))traceShot(t,pellet,false);
   }else traceShot(t,shotOffset(scoped||c.bow?0:spread),scoped);
-  front.send('fire',{dirs:directions,scoped});
+  front.send('fire',{dirs:directions,scoped,view:enemy.view});
   if(!c.bow)punch(spray,t,scoped||c.triple);
 }
 const directions:number[][]=[];
@@ -468,7 +535,7 @@ function traceShot(t:number,offset:{x:number,y:number},scoped:boolean){
       if(Math.abs(point[axis]-surface.min[axis])<.0001){normal[axis]=-1;break}
       if(Math.abs(point[axis]-surface.max[axis])<.0001){normal[axis]=1;break}
     }
-    if(kind!=='bumper')hits.hit(t,point,normal,['cargo','rail','gantry','bridge','plant','deck'].includes(kind),scoped,hitBoxes.indexOf(wall)>=solids.length);
+    if(kind!=='bumper')hits.hit(t,point,normal,['cargo','rail','gantry','bridge','plant','deck'].includes(kind),scoped,hitBoxes.indexOf(wall)>=solids.length||stage.parts.some(({i})=>hitBoxes[i]===wall));
   }
 }
 
@@ -476,6 +543,7 @@ let last=performance.now(),elapsed=0;
 const held=(code:string)=>Number(keys.has(code));
 function frame(now:number){
   const dt=Math.min((now-last)*.001,.1);
+  if(front.paused&&!front.online&&!choosing){arenaStart+=(now-last)*.001;silence()}
   last=now;
   if(choosing){menu.draw(now*.001);requestAnimationFrame(frame);return}
   if(front.paused&&!front.online){
@@ -489,12 +557,38 @@ function frame(now:number){
   elapsed+=dt;
   const t=now*.001;
   const time=t-roundStart,small=t<local.cat,guard=t<local.guard;
+  const arenaTime=Math.max(0,t-arenaStart);
+  front.clock(arenaTime);
+  if(front.online&&!roundEnd&&t>=nextSync){front.send('syncMap',{sent:t});nextSync=t+15}
+  if(inCaldera&&!roundEnd){
+    const n=Math.floor(arenaTime/flood.period);
+    if(n>cycle){
+      cycle=n;
+      tell('¡Lava! Sube a una plataforma',3);
+      motionPulse('#ff5317',620);
+    }else if(cycle===n&&waveAge(arenaTime)>=flood.duration){
+      cycle=n+.25;tell('La lava se retira',flood.travel);
+    }else if(cycle<n+.5&&arenaTime>=(n+1)*flood.period-5){
+      cycle=n+.5;tell('Lava en 5 s · Busca altura',4.5);
+      motionPulse('#ff9221',500);
+    }
+  }
+  if(!inCaldera&&!roundEnd){
+    score(audio.context,arenaTime);
+    const n=Math.floor(arenaTime/period);
+    if(n>cycle){
+      cycle=n;tell('FARO 07 · '+zones[n%zones.length],3);motionPulse('#45ffed',380);
+    }else if(arenaTime>=(n+1)*period-4&&cycle===n){
+      cycle=n+.5;tell('Faro 07 · Cambio de sector en 4 s',3.5);
+    }
+  }else silence();
   const feet=new T.Vector3(p.x,p.y,p.z);
   const previousWait=p.wait;
   if(front.online){
-    front.clock();enemy.update(t,dt,viewer.set(p.x,p.y+1,p.z),remoteCue);
+    enemy.update(t,dt,viewer.set(p.x,p.y+1,p.z),remoteCue);
   }
   while(elapsed>=tick){
+    stage.update(Math.max(0,arenaTime-elapsed+tick),dragging?undefined:p);
     for(const l of arsenal.tracks)l.move(time-elapsed+tick,dragging?undefined:p);
     if(dragging){elapsed=0;break}
     const flying=!!p.ride||mountKey;
@@ -504,11 +598,11 @@ function frame(now:number){
     move(p,{x:(a*Math.cos(yaw)-f*Math.sin(yaw))/len,z:(-a*Math.sin(yaw)-f*Math.cos(yaw))/len,jump,dash,rush:t<local.rush,acrobatic:roster[character].doubleJump,climb,
       vertical:flying?held('Space'):held('KeyW')-held('KeyS'),mount:mountKey,dodge:stepKey,pitch},blocks);
     gait.tick(p,previous,tick);
-    if(stepKey){refill(c);audio.cue('dodge');front.send('step')}
+    if(stepKey){refill(c);localCue('dodge');front.send('step')}
     if(mountKey)front.send('ride');
     if(flying&&(front.online?rider.set(p.x,p.y,p.z).distanceTo(enemy.target)<1.47:targetDrone.ram(rider.set(p.x,p.y+1.14,p.z),t))){
       front.send('ram');
-      p.ride=0;p.vx=p.vz=p.vy=0;audio.cue('ram');tell('Embestida');
+      p.ride=0;p.vx=p.vz=p.vy=0;localCue('ram');tell('Embestida');
     }
     stepKey=mountKey=false;
     climb=jump=dash=false;elapsed-=tick;
@@ -517,9 +611,9 @@ function frame(now:number){
   feet.set(p.x,p.y,p.z);
   const dummy=!front.online&&targetDrone.active?targetDrone.position:undefined;
   if(trail(local,t,feet,dummy,hitBoxes)&&!roundEnd){
-    connect(c,t,'skill',3);targetDrone.shock(t);audio.cue('shock');tell('Aturdido · 3 s');
+    connect(c,t,'skill',3);targetDrone.shock(t);localCue('shock');tell('Aturdido · 3 s');
   }
-  trail(remote,t,enemy.target);
+  trail(remote,t,enemy.root.position);
   if(!front.online&&!roundEnd)stepBombs(local,t,hitBoxes,dummy,(pos,hit)=>{
     detonate(pos,t);if(hit)connect(c,t,'skill',6);
   });
@@ -534,27 +628,29 @@ function frame(now:number){
   armor.update(time);
   const sounds=gait.read(controls.scoped)&(c.triple?~soundBits.dash:-1);
   if(!roundEnd&&!dragging)cues(sounds,name=>{
-    if(name==='dash'&&c.triple)return;
-    audio.cue(name);
+    localCue(name);
     if(name==='dash'||name==='pad')motionPulse('#53eaff89',260);
     if(name==='land')motionPulse('#10183154',155);
   });
   if(front.online&&!dragging){
     pendingSounds|=sounds;
-    if(t-sentAt>=.032){
-      front.send('pose',{pos:[p.x,p.y,p.z],yaw,revision,...presence(p,pitch,pendingSounds,controls.scoped)});
-      sentAt=t;pendingSounds=0;
+    if(t>=nextPose&&front.send('pose',{pos:[p.x,p.y,p.z],yaw,revision,stamp:t-elapsed,
+      ...presence(p,pitch,pendingSounds,controls.scoped)})){
+      // Keep the transmission cadence independent of the monitor refresh rate.
+      nextPose=nextPose+1/40>t?nextPose+1/40:t+1/40;
+      pendingSounds=0;
     }
   }
   if(previousWait>0&&!p.wait)tell('Trepa lista');
   const age=t-clawStart;
-  const busy=age<claw.launch || p.grip || targetDrone.extending||t<stunned||hooked||dragging||front.paused;
+  const swinging=t-swingAt<melee.duration;
+  const busy=swinging||age<claw.launch || p.grip || targetDrone.extending||t<stunned||hooked||dragging||front.paused;
   document.body.classList.toggle('climbing',p.climb>0);
   const hint=t<noticeUntil;
   if(!hint)feedback.textContent=p.ride?'Vuelo · '+Math.ceil(p.ride*tick)+' s':p.climb?'Trepa  ·  '+Math.ceil(p.climb*tick)+' s':'';
   if(c.bow&&!hint)feedback.textContent=([['Escudo',local.guard],['Gata',local.cat],['Estela',local.rush]] as const)
     .filter(([,end])=>t<end).map(([name,end])=>name+' '+Math.ceil(end-t)+' s').join(' · ');
-  if(c.cat)model.abilityPose(t,dt,age,p.grip,hasPowers());
+  if(c.cat)model.abilityPose(t,dt,age,p.grip);
   camera.position.set(p.x,p.y+(small?.44:1.62)+T.MathUtils.clamp(p.stepOffset,-.32,.14),p.z);
   recover(spray,t,dt);
   camera.rotation.set(T.MathUtils.clamp(pitch+spray.rise,-1.55,1.55),yaw+spray.side,0);
@@ -574,7 +670,7 @@ function frame(now:number){
       front.send('skill',{dir:dir.toArray()});
       targetDrone.slash(camera.position,dir,t,clawStart+claw.launch);
     }
-    audio.cue('claw');swipe(phase++);
+    localCue('claw');swipe(phase++);
   }
   const spread=dispersion(spray,v,p.ground,0);
   const pull=controls.poll(aim);
@@ -584,21 +680,21 @@ function frame(now:number){
       const dir=camera.getWorldDirection(new T.Vector3());
       if(front.online){front.send('bomb',{dir:dir.toArray()});local.nextBomb=t+specs.interval}
       else launch(local,t,camera.position,dir);
-      shot=t;audio.cue('bomb');motionPulse('#ff55775a',120);
+      shot=t;localCue('bomb');motionPulse('#ff55775a',120);
     }
   }else if(rockets){
     updateCombat(c,t,false);
-    if(pull&&!roundEnd&&!busy&&t>=nextRocket){
-      const dir=camera.getWorldDirection(new T.Vector3());
-      nextRocket=t+launcher.interval;
-      if(front.online)front.send('rocket',{dir:dir.toArray()});
-      else{
-        flying.push({id:++serial,r:rocket(camera.position,dir)});
-        launched(t,rockets-1);
-      }
-    }
   }else if(updateCombat(c,t,pull&&!roundEnd&&!busy&&t-rocketShot>=.23,scoped))fire(t,spread,scoped);
   else if(pull&&c.ready)front.send('reload');
+  for(const [id,missile] of predicted){
+    const {r,at}=missile;
+    if(t-at>4){arsenal.hide(id);predicted.delete(id);continue}
+    if(r.distance<100){
+      if(advanceRocket(r,dt,hitBoxes,enemy.target)){
+        r.distance=100;arsenal.hide(id);
+      }else arsenal.preview(id,r.pos,r.dir);
+    }
+  }
   for(let i=flying.length-1;i>=0;i--){
     const {id,r}=flying[i];
     const result=advanceRocket(r,dt,hitBoxes,targetDrone.active?targetDrone.position:undefined,true);
@@ -612,8 +708,19 @@ function frame(now:number){
     }
     explode(id,r.pos,r.dir,t,result==='hit',result==='floor');flying.splice(i,1);
   }
+  if(t>=nextSpark){
+    nextSpark=t+.05;
+    const trailType=p.dash?'dash':p.ride?'wing':p.grip?'climb':t<local.rush?'rush':guard?'guard':undefined;
+    if(trailType)sparks.burst(trailType,camera.position,camera.getWorldDirection(new T.Vector3()),true);
+    if(front.online){
+      const type=enemy.trail(t)??(t<remote.rush?'rush':t<remote.guard?'guard':undefined);
+      if(type)sparks.burst(type,enemy.root.position.clone().add(new T.Vector3(0,.8,0)),undefined,true);
+    }
+  }
+  sparks.update(scene,dt);
   hits.update(t);
   targetDrone.update(t,dt,camera.position,locked,protection(local,t,yaw,targetDrone.position,feet));
+  if(inCaldera&&!front.online&&!roundEnd)c.player=Math.max(0,c.player-lavaDamage(arenaTime,p));
   if(!front.online&&c.player<oldHealth)hurt(oldHealth-c.player);
   if(!front.online&&(c.rival<oldRival||c.until!==tierUntil)&&c.until>t)announce(t,c.headUntil===t+.55);
   if(c.rival<oldRival){
@@ -626,20 +733,21 @@ function frame(now:number){
   }
   const ageShot=t-shot;
   const progress=c.ready?T.MathUtils.clamp(1-(c.ready-t)/reloadTime,0,1):0;
-  const stage=Number(progress>.19)+Number(progress>.63)+Number(progress>.81);
-  if(stage>reloadStage)audio.cue('reload');
-  reloadStage=stage;
+  const reloadPhase=Number(progress>.19)+Number(progress>.63)+Number(progress>.81);
+  if(reloadPhase>reloadStage)audio.cue('reload');
+  reloadStage=reloadPhase;
   if(c.cat)model.pose(t,dt,zoom,v,p.vy,ageShot,progress,spray.heat,turnX,turnY,heavy);
   const gap=4+Math.min(20,spread*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)))+spray.heat*3;
   reticle.style.setProperty('--gap',Math.round(gap)+'px');
   drawHUD();
-  animate(t);
+  animate(arenaTime);
   renderer.clear();renderer.render(scene,camera);
-  if(!small&&(rockets||t-rocketShot<.23)&&age>=claw.launch&&!p.grip&&!hooked&&!targetDrone.extending)
+  if(swinging)drawSalmon(t-swingAt,camera.aspect);
+  else if(!small&&(rockets||t-rocketShot<.23)&&age>=claw.launch&&!p.grip&&!hooked&&!targetDrone.extending)
     drawLauncher(t,t-rocketShot,rockets,v,camera.aspect);
   else if(c.triple)elder.draw(t,ageShot,progress,v,!!p.ride,!!p.dash,camera,hooked?onlineHand.copy(enemy.target).setY(enemy.target.y+1):targetDrone.extending?targetDrone.hand:null,hooked||targetDrone.pulling,barrel,c.ammo,dt,turnX,turnY,p.vy);
   else if(c.cat&&zoom<.67)model.render();
-  if(c.bow)drawCadet(t,camera.aspect,ageShot,progress,Math.min(1,v/10),small,guard,!!rockets||t-rocketShot<.23,dt,turnX,turnY,p.vy);
+  if(c.bow&&!swinging)drawCadet(t,camera.aspect,ageShot,progress,Math.min(1,v/10),small,guard,!!rockets||t-rocketShot<.23,dt,turnX,turnY,p.vy);
   turnX=turnY=0;
   requestAnimationFrame(frame);
 }

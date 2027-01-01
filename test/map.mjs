@@ -25,7 +25,7 @@ for(const s of [1,-1]){
   advance(p,1,{...direction,jump:true});advance(p,92,direction);
   assert.ok(p.ground && p.y===5.1);
   const lane=player(0,5.1,8*s);
-  advance(lane,173,{z:-s});
+  advance(lane,Math.ceil(173/.95),{z:-s});
   assert.ok(lane.y===5.1 && lane.z*s<-6);
   const wall=player(-3.6*s,0,6.65*s);
   advance(wall,34,{x:s,dash:true});
@@ -44,7 +44,7 @@ for(const a of pads){
 }
 for(const s of [-1,1])for(const [x,z,dx,dz,target,dist] of [[-18,0,0,1,6.4,15],[-17,-12,1,0,5.1,12],[-13,-9.62,0,1,3.6,7.6]]){
   const p=player(x*s,0,z*s);
-  const n=Math.round((dist/10.5+.043)/tick);
+  const n=Math.round((dist/(10.5*.95)+.043)/tick);
   advance(p,n,{x:dx*s,z:dz*s});
   assert.equal(p.y,target);
   advance(p,n+18,{x:-dx*s,z:-dz*s});

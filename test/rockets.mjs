@@ -64,6 +64,9 @@ try{
   await a.next('pick');await b.next('pick');
   a.send('choose',{map:'faro',hero:'tocon'});b.send('choose',{map:'faro',hero:'anarcogato'});
   await a.next('round');await b.next('round');
+  a.send('syncMap',{sent:123});
+  const clock=await a.next('mapClock');
+  assert.equal(clock.sent,123);assert.ok(clock.elapsed>=0&&clock.elapsed<5);
   a.send('pose',{pos:[-11,6.6,-3.5],yaw:0});
   const pick=await a.next('pickup');assert.equal(pick.owner,0);assert.deepEqual(pick,await b.next('pickup'));
   b.send('pose',{pos:[-11,6.6,-3.5],yaw:0});await a.next('pose');

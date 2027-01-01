@@ -17,7 +17,7 @@ async function measure(x,sound){
 async function test(){
  const shot=a=>a.shot(false,false),step=a=>a.cue('step');
  const left=await measure(-5,shot),right=await measure(5,shot),far=await measure(50,shot),steps=await measure(-5,step);
- const cues=['dash','climb','scope','claw','mount','ram','hook','dodge','rush','cat','guard','lower','bomb','pop','shock','catch','wing','pad','reload','pickup','jump','land'];
+ const cues=['salmon','slap','dash','climb','scope','claw','mount','ram','hook','dodge','rush','cat','guard','lower','bomb','pop','shock','catch','wing','pad','reload','pickup','jump','land'];
  const effects=[...cues.map(name=>a=>a.cue(name)),...[1,2,3,4].map(level=>a=>a.accent(level)),...['cadete','anarcogato','tocon'].map(id=>a=>a.damage(id,5))];
  const levels=[];
  for(const sound of effects)levels.push(Math.max(...await measure(155,sound)));

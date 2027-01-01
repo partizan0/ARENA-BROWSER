@@ -3,6 +3,7 @@ import {mount,dodge} from './characters.ts';
 
 export const radius = .37, height = 1.8, tick = 1/120;
 export const dashTicks=24,dashLength=7,dashCooldown=5/tick,climbTicks=600,climbCooldown=3600;
+export const moveScale=.95;
 const gravity = 27, eps = .00001;
 export function createPlayer(){
   return {...spawns[0],vx:0,vy:0,vz:0,ground:true,coyote:.1,buffer:0,
@@ -89,9 +90,9 @@ export function move(p:Player,input:Input,blocks=solids,launchPads=pads){
   }else if(p.grip){
     const normal=p.nx*input.x+p.nz*input.z;
     const vertical=input.vertical??-normal;
-    p.vx=(input.x-p.nx*normal)*6;
-    p.vz=(input.z-p.nz*normal)*6;
-    p.vy=vertical*6.2+gravity*dt;
+    p.vx=(input.x-p.nx*normal)*6*moveScale;
+    p.vz=(input.z-p.nz*normal)*6*moveScale;
+    p.vy=vertical*6.2*moveScale+gravity*dt;
     p.flight=p.coyote=0;
     p.ground=false;
   }else if(attached&&!p.dash){
@@ -107,13 +108,13 @@ export function move(p:Player,input:Input,blocks=solids,launchPads=pads){
     p.ride--;p.buffer=p.coyote=0;p.ground=false;p.jumps=1;
     const angle=input.pitch??0;
     if(!p.dash){
-      p.vx=input.x*mount.speed*Math.cos(angle);
-      p.vz=input.z*mount.speed*Math.cos(angle);
+      p.vx=input.x*mount.speed*moveScale*Math.cos(angle);
+      p.vz=input.z*mount.speed*moveScale*Math.cos(angle);
     }
-    const up=input.vertical?10:mount.speed*Math.sin(angle);
+    const up=(input.vertical?10:mount.speed*Math.sin(angle))*moveScale;
     p.vy=Math.min(up,(18-p.y)/dt)+gravity*dt;
   }else if(!p.dash&&!p.grip) {
-    const speed=input.rush?16:10.5;
+    const speed=(input.rush?16:10.5)*moveScale;
     if(p.flight>0){
       // No input follows the launch arc. Strafe to adjust the landing.
       p.vx+=input.x*dt*4; p.vz+=input.z*dt*4;

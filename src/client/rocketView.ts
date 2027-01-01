@@ -1,7 +1,8 @@
+import {inlay,pixels} from './pixels.ts';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {blast,finish,studioLight} from './armory.ts';
+import {blast,studioLight} from './armory.ts';
 import {lifts,launcher} from './rockets.ts';
 import type {Arena} from './arena.ts';
 
@@ -31,7 +32,7 @@ function batch(g:T.Group){
   g.clear();
   for(const [m,list] of sets)g.add(new T.Mesh(mergeGeometries(list),m));
 }
-export function rocketModel(){
+export function rocketModel(first=false){
   const g=new T.Group();
   tube(g,rubber,-.55,.38,3.55);
   tube(g,steel,-.21,.427,2.31);
@@ -67,7 +68,17 @@ export function rocketModel(){
   box(g,rubber,0,-.64,.27,.286,.811,.38).rotation.x=-.22;
   box(g,rubber,0,.435,.16,.32,.12,1.03);
   box(g,orange,0,.48,-2.34,.078,.155,.11);
-  batch(g);return g;
+  for(let j=0;j<16;j++){
+    const a=j*Math.PI/8;
+    box(g,j%4?alloy:orange,.293*Math.sin(a),.293*Math.cos(a),1.19,.036,.093,.047).rotation.z=-a;
+    box(g,rubber,.453*Math.sin(a),.453*Math.cos(a),.63,.05,.023,.242).rotation.z=-a;
+  }
+  for(const s of [-1,1]){
+    box(g,alloy,s*.348,.273,-.316,.117,.084,1.283);
+    for(let j=0;j<9;j++)box(g,rubber,s*.354,.323,-.816+j*.123,.098,.029,.059).rotation.y=s*.46;
+  }
+  inlay(g,['00011000','00122100','01222210','12011021','00011000','00011000'],[0xf86420,0xffda69],.031,0,0,1.251);
+  pixels(g,first?.017:.039,[],first?'launcher':'pickup');return g;
 }
 
 export function rocketScene(scene:T.Scene,map:Arena){
@@ -95,12 +106,15 @@ export function rocketScene(scene:T.Scene,map:Arena){
   add(projectile,alloy,new T.ConeGeometry(.112,.245,10),0,0,-.38).rotation.x=-Math.PI/2;
   for(let i=0;i<6;i++)tube(projectile,i<2?hot:orange,.65+i*.195,.067-i*.009,.13);
   batch(projectile);
-  const pool=Array.from({length:8},()=>{
+  const pool=Array.from({length:16},()=>{
     const mesh=projectile.clone(),flare=blast();
     const ring=new T.Mesh(new T.RingGeometry(.9,1,48),new T.MeshBasicMaterial({color:0xffae46,transparent:true,depthWrite:false}));
     ring.rotation.x=-Math.PI/2;
     scene.add(mesh,flare,ring);mesh.visible=flare.visible=ring.visible=false;
     return {mesh,flare,ring,start:-10,id:-1};
+  });
+  const previews=Array.from({length:5},()=>{
+    const mesh=projectile.clone();mesh.visible=false;scene.add(mesh);return mesh;
   });
   const forward=new T.Vector3(0,0,-1);
   function show(id:number,pos:T.Vector3,dir:T.Vector3){
@@ -125,15 +139,20 @@ export function rocketScene(scene:T.Scene,map:Arena){
     }
   }
   function reset(){
+    for(const mesh of previews)mesh.visible=false;
     for(const s of pool){s.mesh.visible=s.flare.visible=s.ring.visible=false;s.start=-10}
     for(const track of tracks){track.ready=0;track.move(0)}
   }
-  return {tracks,show,explode,update,reset};
+  return {tracks,show,explode,update,reset,
+    preview(id:number,pos:T.Vector3,dir:T.Vector3){
+      const m=previews[id%5];m.visible=true;m.position.copy(pos);m.quaternion.setFromUnitVectors(forward,dir);
+    },
+    hide(id:number){previews[id%5].visible=false}};
 }
 export function launcherView(renderer:T.WebGLRenderer){
-  const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.02,30),gun=rocketModel();
-  studioLight(renderer,scene);scene.add(gun);
-  for(const m of [steel,orange])m.map=finish('metal');
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.02,30),gun=rocketModel(true);
+  studioLight(scene);scene.add(gun);
+
   const flash=blast();flash.position.z=-2.72;gun.add(flash);
   const arm=new T.Group();gun.add(arm);arm.position.set(-.623,-.951,-.02);
   arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(.43,.61,-.89).normalize());
@@ -142,9 +161,10 @@ export function launcherView(renderer:T.WebGLRenderer){
     const r=.323-j*.007;
     add(arm,j===4?orange:steel,new T.CylinderGeometry(r-.024,r,.096,14),0,-.22+j*.133,0);
   }
-  batch(arm);
+  pixels(arm,.028);
   box(gun,steel,-.265,-.407,-.911,.38,.32,.63);
   for(let i=0;i<4;i++)box(gun,rubber,-.441,-.218,-1.18+i*.157,.15,.31,.141);
+  pixels(gun,.023);
   const lights=Array.from({length:launcher.ammo},(_,i)=>box(gun,ice,0,.501,.48-i*.161,.215,.026,.077));
   return (t:number,age:number,ammo:number,speed:number,aspect:number)=>{
     cam.aspect=aspect;cam.updateProjectionMatrix();

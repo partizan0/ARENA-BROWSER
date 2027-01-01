@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {Group,Scene,Box3} from 'three';
+import {felineHead,battleKit} from '../src/client/anarcogato.ts';
+import {automaton,kitten} from '../src/client/cadetView.ts';
+import {elder,shotgun} from '../src/client/tocon.ts';
+import {rocketModel} from '../src/client/rocketView.ts';
+import {salmon} from '../src/client/salmon.ts';
+const scene=new Scene(),head=new Group();
+scene.add(head);
+const eyes=felineHead(head),kit=battleKit(scene);
+assert.equal(eyes.length,2);
+for(const o of eyes)assert.ok(o.children.length);
+const cadet=automaton(scene),pet=kitten(scene);
+const old=elder(scene),gun=shotgun(scene),fish=salmon(scene);
+assert.equal(gun.shells.length,3);
+for(const shell of gun.shells)assert.equal(shell.parent,gun.breach);
+assert.equal(old.head.parent,old.root);
+const pickup=rocketModel(),copy=rocketModel();
+assert.equal(pickup.children.at(-1).geometry,copy.children.at(-1).geometry);
+scene.add(pickup,rocketModel(true));
+for(let frame=0;frame<12;frame++){
+  const t=frame/12;
+  kit.animate(t,5,t>.5);
+  cadet.update(t,t*6,1,t>.5,.4,t,t,t>.3);
+  pet.update(t,1,t);fish.swing(t,false);
+  scene.updateMatrixWorld();
+  scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+}
+let sections=0;
+scene.traverse(o=>{
+  if(o.name!=='Pixel relief')return;
+  sections++;
+  const g=o.geometry;
+  assert.ok(g.index.count>0&&g.index.count%6===0);
+  assert.equal(g.attributes.paint.count,g.attributes.position.count);
+  assert.equal(g.attributes.normal.count,g.attributes.position.count);
+  g.computeBoundingBox();assert.ok(!g.boundingBox.isEmpty());
+});
+assert.ok(sections>50);
+assert.ok(new Box3().setFromObject(head).max.y>2);
+console.log('OK: personajes, armas, articulaciones y',sections,'secciones de pixel art 3D.');

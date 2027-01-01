@@ -46,28 +46,32 @@ El archivo `render.yaml` prepara un servicio con el cliente y el servidor en el 
 
 ## Faro 07
 
-La estación ocupa 60 × 43,2 m (2.592 m² en planta). El muelle A está marcado en turquesa y el B en naranja. La distribución es simétrica al rotarla 180°. Los faros, el pueblo, el mar y los aerogeneradores quedan fuera de la zona de combate.
+Este puerto pixelado de 108 × 72 m cambia de forma cada dos minutos. La ronda empieza en Puerto neón y pasa por Torres de coral, Circuito polar, Cañón solar y Órbita violeta. Las plataformas avisan con luz cuatro segundos antes de moverse. Cada transición dura diez segundos y mantiene la simetría entre ambos lados.
+
+La pista estéreo de 60 segundos de `src/client/faro07.ogg` se incluye en ambas compilaciones. Suena dos veces por sector. En práctica el reloj se detiene al pausar y en los duelos se sincroniza con el servidor.
 
 - Los muelles están a 6,4 m. Sus cabinas y contenedores permiten salir a cubierto.
 - La pasarela central está a 5,1 m. Cruza el pórtico por el medio o pasa bajo el puente para cambiar de lado sin exponerte arriba.
 - Desde la azotea de turbinas sube al saliente de 4,2 m y salta en diagonal hacia un costado del pórtico. También puedes tomar las escaleras hasta control.
-- Las flechas en las seis bases de lanzamiento indican el destino. Suelta las teclas de dirección para seguir la trayectoria automática al puente, al muelle o al techo de control.
+- Las flechas en las 14 bases de lanzamiento indican el destino. Suelta las teclas de dirección para seguir la trayectoria automática.
 
 ## La Caldera
 
-La segunda arena tiene un puente central con escaleras, dos torres laterales, pasos bajo las plataformas y seis anillos de salto. La lava y los demonios animados están fuera del combate. No infligen daño.
+Cada dos minutos, la lava avanza desde los bordes de La Caldera hacia el centro en tres segundos. Cada zona permanece cubierta 20 segundos y luego se despeja en el mismo orden. El contacto con la lava quita 5 puntos de vida por segundo sin consumir armadura. Las escaleras y plataformas quedan a salvo y los trampolines se iluminan en turquesa mientras están rodeados de lava.
 
 ## Controles
 
 Elige personaje y mapa y pulsa **Entrar a la arena**. Puedes marcar **Entrenar con dron** antes de entrar. M vuelve al selector e iniciar de nuevo restablece la partida. Esc libera el ratón y un clic en la arena lo captura.
 
-WASD para moverte y espacio para saltar. F reinicia y T alterna entre los puntos de aparición.
+WASD para moverte y espacio para saltar. F da un golpe de salmón a un máximo de 2,2 m, inflige 5 de daño y aturde 0,5 s. Recarga en 1 s. En práctica, B reinicia y T alterna entre los puntos de aparición.
+
+Cada clic dispara un cohete sin espera entre disparos. El proyectil conserva su tiempo de vuelo.
 
 ### Tocón
 
 - **Clic izquierdo** dispara uno de los tres cañones. Cada disparo lanza nueve perdigones de 1 de daño base. R recarga y al vaciar la escopeta se recarga sola. Los cartuchos de reserva son ilimitados.
 - **Clic derecho** te impulsa 3 m en la dirección de movimiento o hacia delante si estás quieto y repone los tres cartuchos de inmediato. Vuelve a estar listo en 3 s.
-- **Shift** invoca al cerdito durante 4 s. Vuela hacia la mira, usa WASD para dirigirlo, espacio para subir o Shift para desmontar. Una embestida inflige 35 de daño, aturde durante 1,5 s y termina el vuelo. Recarga en 14 s.
+- **Shift** invoca al cerdito durante 4 s. Vuela hacia la mira, usa WASD para dirigirlo, espacio para subir o Shift para desmontar. Una embestida inflige 5 de daño, aturde durante 1,5 s y termina el vuelo. Recarga en 14 s.
 - **Q** extiende el brazo hasta 22 m y trae al objetivo hacia ti. Las paredes interrumpen el alcance y el arrastre. Recarga en 8 s.
 
 ### Anarcogato y Cadete
@@ -93,4 +97,3 @@ Tu vida aparece a la izquierda en turquesa. La del rival aparece a la derecha en
 ### Pruebas
 
 Con Node 24, ejecuta `npm test` desde la raíz del proyecto. Comprueba la simulación de movimiento a 120 Hz, las habilidades, los cargadores, la recarga, las coberturas y el daño de práctica en los dos muelles.
-

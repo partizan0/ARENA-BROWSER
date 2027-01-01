@@ -1,8 +1,8 @@
+import {pixels,inlay} from './pixels.ts';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {vaporTexture} from './impacts.ts';
-import {blast,finish,studioLight} from './armory.ts';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {blast,studioLight} from './armory.ts';
 
 const pi=Math.PI,gold=0xffbd49,brass=0xad6727,steel=0x404459,black=0x151424,wood=0x862f22,
   wine=0xa92042,robe=0x23445f,teal=0x087477,skin=0xf0ac79,beard=0xffecc9,white=0xfffcea;
@@ -36,7 +36,7 @@ function gem(p:T.Object3D,x:number,y:number,z:number,r:number){
   shape(p,new T.OctahedronGeometry(r),gold,x,y,z).scale.y=1.42;
   shape(p,new T.OctahedronGeometry(r*.68),0x30f5d8,x,y,z+r*.45).scale.y=1.4;
 }
-export function shotgun(p:T.Object3D){
+export function shotgun(p:T.Object3D,first=false){
   const gun=group(p),breach=group(gun,0,-.22,0);
   box(gun,wood,0,-.12,1.3,.63,.66,2.09).rotation.x=.14;
   box(gun,steel,0,.04,.59,.8,.77,1.22);
@@ -64,6 +64,20 @@ export function shotgun(p:T.Object3D){
   });
   box(breach,brass,0,.79,-1.87,.082,.043,3.38);
   oval(breach,0xff3c1f,0,.84,-3.45,.055,.064,.055);
+  for(const s of [-1,1]){
+    for(let j=0;j<7;j++){
+      const z=-.72-j*.161;
+      box(breach,brass,s*.344,.54,z,.093,.053,.082).rotation.z=s*.52;
+      box(breach,0x25eac5,s*.357,.576,z,.043,.026,.04);
+    }
+    rod(breach,gold,[s*.31,.41,-.46],[s*.31,.41,-2.05],.029);
+    for(let j=0;j<3;j++)ring(breach,brass,s*.224,.191,-.43-j*.049,.213,.016);
+  }
+  inlay(gun,['00100','01210','12221','01210','00100'],[gold,0x24fbd3],.043,-.499,.153,.648,'left');
+  if(!first){
+    pixels(gun,.036,[],'scatter');pixels(breach,.036,[],'barrels');
+  }
+  for(const casing of shells)pixels(casing,.025,[],'shell');
   return {gun,breach,shells,bores};
 }
 
@@ -110,17 +124,41 @@ export function elder(stage:T.Scene,duel=false){
   }
   crown.computeVertexNormals();shape(head,crown,teal,0,0,0);
   oval(head,gold,1.49,2.51,0,.132,.154,.132);
-  rod(head,wood,[0,.945,0],[.048,1.315,0],1.357,1.162);
+  rod(head,wood,[0,.945,0],[.018,1.315,0],1.38,1.205);
+  for(const [y,r] of [[1.016,1.359],[1.304,1.216]]){
+    rod(head,gold,[0,y,0],[0,y+.041,0],r,r-.019);
+  }
+  for(let j=0;j<24;j++){
+    const a=j*pi/12;
+    oval(head,j%4===0?gold:brass,1.302*Math.sin(a),1.173,1.302*Math.cos(a),.056,.074,.056);
+  }
+  for(const s of [-1,1]){
+    ring(head,gold,1.383*s,-.32,.239,.162,.041);
+    gem(head,1.383*s,-.514,.242,.078);
+    rod(head,brass,[s*.852,.077,1.114],[s*1.207,.092,.26],.028);
+    rod(head,brass,[s*.208,.096,1.151],[s*.076,.124,1.332],.036);
+    for(let j=0;j<3;j++){
+      oval(head,0xd89561,s*(.741+j*.069),-.215+j*.019,1.004,.032,.026,.027);
+      const x=s*(.32+.245*j);
+      rod(head,0xe2bd9d,[x,-.96,1.393-j*.093],[x*.655,-1.91+j*.297,1.456-j*.105],.047,.011);
+    }
+    for(let j=0;j<4;j++)oval(root,gold,s*(1.31+.19*j),-1.93+.066*j,1.14,.064,.093,.07);
+    for(let j=0;j<3;j++)box(root,0x126474,s*(1.1+.24*j),-2.59,.963-.146*j,.184,1.12,.143).rotation.z=-s*.28;
+  }
+  box(root,0x5d2b2a,0,-3.08,0,3.73,.38,2.17);
+  box(root,brass,0,-3.08,1.116,.73,.461,.092);gem(root,0,-3.08,1.23,.188);
   gem(head,.04,1.15,1.29,.29);
   for(let j=0;j<6;j++)gem(head,.55*Math.cos(4*j)+.081*j,1.54+j*.186,.9-j*.116,.088);
+  pixels(head,duel?.052:.033);
   const {gun}=shotgun(root);
-  if(duel){gun.visible=false;return {root,head,gun}}
+  if(duel){pixels(root,.061);gun.visible=false;return {root,head,gun}}
   gun.position.set(-.57,-2.36,1.74);gun.rotation.order='ZYX';gun.rotation.set(0,-1.87,.29);
   for(const s of [-1,1]){
     const x=1.42*s,y=-2.48+x*.29;
     oval(root,0x492625,x,y,1.71,.49,.42,.48);
     for(let i=0;i<4;i++)oval(root,skin,x-.27+i*.17,y+.04,2.054,.12,.222,.151,.19);
   }
+  pixels(root,.048);
   return {root,head,gun};
 }
 
@@ -187,7 +225,7 @@ function detailGun(gun:T.Group,breach:T.Group,glove:T.Group,loader:T.Group){
   }
   const finishes=new Map<number,T.Material>();
   for(const part of [gun,breach,stock,hammer,glove,loader]){
-    const batches=new Map<T.Material,T.BufferGeometry[]>();
+
     for(const mesh of [...part.children]){
       if(!(mesh instanceof T.Mesh)||lamps.includes(mesh as typeof lamps[number]))continue;
       const c=mesh.material.color.getHex();
@@ -196,27 +234,22 @@ function detailGun(gun:T.Group,breach:T.Group,glove:T.Group,loader:T.Group){
         const timber=c===wood||c===0x532022;
         const cloth=c===robe||c===teal;
         if(!metal&&!timber&&!cloth)continue;
-        const map=finish(metal?'metal':cloth?'cloth':'wood');
+        const name=metal?'metal':cloth?'cloth':'wood';
         const color=c===wood?0xc6a39c:c===0x532022?0x764440:c===steel?0x455970:
           c===gold?0xffca67:c===brass?0xdf883f:c===robe?0x375777:c;
-        finishes.set(c,new T.MeshStandardMaterial({color,map,bumpMap:map,bumpScale:metal?.004:.012,
+        finishes.set(c,new T.MeshStandardMaterial({color,name,
           metalness:metal?.69:.035,roughness:metal?.32:cloth?.88:.41}));
       }
-      const mat=finishes.get(c)!;
-      mesh.updateMatrix();
-      const geo=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry;
-      geo.applyMatrix4(mesh.matrix);
-      if(!batches.has(mat))batches.set(mat,[]);
-      batches.get(mat)!.push(geo);part.remove(mesh);
+      mesh.material=finishes.get(c)!;
     }
-    for(const [mat,geos] of batches)part.add(new T.Mesh(mergeGeometries(geos),mat));
   }
+  for(const part of [stock,gun,breach,hammer,glove,loader])pixels(part,.019,lamps);
   return {lamps,hammer};
 }
 export function elderView(renderer:T.WebGLRenderer){
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.02,40);
-  studioLight(renderer,scene);
-  const {gun,breach,shells,bores}=shotgun(scene);
+  studioLight(scene);
+  const {gun,breach,shells,bores}=shotgun(scene,true);
   const glove=group(breach);
   rod(glove,robe,[-1.94,-1.91,1.72],[-.43,-.37,-1.42],.54,.37);
   rod(glove,gold,[-.632,-.564,-1.03],[-.574,-.5,-1.14],.408);
@@ -258,6 +291,7 @@ export function elderView(renderer:T.WebGLRenderer){
     for(let i=0;i<5;i++)oval(wing,i%2?beard:white,s*(.43+.108*i),.22-.17*i,0,.193,.75,.13,-s*(.95+i*.185));
     return wing;
   });
+  pixels(pig,.027);for(const wing of wings)pixels(wing,.034);
   const arm=group(scene);
   const sleeve=rod(arm,teal,[0,0,0],[0,1,0],.23,.15);
   const palm=group(arm);
@@ -265,6 +299,7 @@ export function elderView(renderer:T.WebGLRenderer){
   oval(palm,skin,0,.35,0,.31,.369,.24);
   const fingers=Array.from({length:4},(_,i)=>oval(palm,skin,(i-1.5)*.148,.764,0,.083,.292,.093,(1.5-i)*.17));
   oval(palm,skin,.308,.433,0,.119,.237,.128,-.75);
+  pixels(palm,.016,fingers);pixels(trim,.022);
   const shoulder=new T.Vector3(-.62,-.55,-.5),end=new T.Vector3(),axis=new T.Vector3(0,1,0);
   let stride=0,swing=0,lagX=0,lagY=0,lower=0,air=0;
   function draw(t:number,age:number,progress:number,v:number,riding:boolean,dashing:boolean,

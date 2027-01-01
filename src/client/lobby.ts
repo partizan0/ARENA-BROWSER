@@ -1,4 +1,5 @@
 import './lobby.css';
+import {setVolume} from './mixer.ts';
 import type {Arena} from './arena.ts';
 import type {Character} from './characters.ts';
 const el=(id:string)=>document.getElementById(id)!;
@@ -7,19 +8,37 @@ const local=location.protocol==='file:';
 const base=local?'http://127.0.0.1:10000/':location.origin+'/';
 const wsUrl=import.meta.env.VITE_WS_URL||(location.port==='5173'?'ws://'+location.hostname+':10000/ws':base.replace(/^http/,'ws')+'ws');
 export function lobby(home:()=>void,resume:()=>void,clear:()=>void,event:(d:any)=>void){
-  let ws:WebSocket|undefined,index=0,round=0,end=0,game=false,score='',online=false,pick=false;
+  let ws:WebSocket|undefined,index=0,round=0,limit=0,game=false,online=false,pick=false;
+  let lastSecond=-1;
+  const digits=(n:number)=>String(n).padStart(2,'0');
+  const time=(seconds:number)=>digits(Math.floor(seconds/60))+':'+digits(seconds%60);
+  function clock(seconds:number){
+    const elapsed=Math.floor(online?Math.min(limit,seconds):seconds);
+    if(elapsed===lastSecond)return;
+    lastSecond=elapsed;
+    el('elapsedTime').textContent=time(elapsed);
+    el('remainingTime').textContent=online?'Quedan '+time(limit-elapsed):'';
+  }
+  function startClock(label:string){
+    lastSecond=-1;
+    el('roundScore').textContent=label;
+    el('clock').hidden=false;
+    clock(0);
+  }
   const options=el('options');
   const note=(s:string)=>el('note').textContent=s;
-  for(const key of ['normal','optic']){
+  const settingsKeys=['normal','optic','volume','music'];
+  for(const key of settingsKeys){
     const slider=field(key);
     try{slider.value=localStorage.getItem('sky.'+key)??slider.defaultValue}catch{}
     slider.oninput=()=>{
       el(key+'Val').textContent=slider.value+'%';
+      setVolume(key,Number(slider.value));
       try{localStorage.setItem('sky.'+key,slider.value)}catch{}
     };
     slider.dispatchEvent(new Event('input'));
   }
-  el('defaults').onclick=()=>{for(const name of ['normal','optic']){
+  el('defaults').onclick=()=>{for(const name of settingsKeys){
     field(name).value=field(name).defaultValue;field(name).dispatchEvent(new Event('input'));
   }};
   function page(name:string,msg=''){
@@ -53,7 +72,9 @@ export function lobby(home:()=>void,resume:()=>void,clear:()=>void,event:(d:any)
   }
   el('practice').onclick=()=>select(false);
   function send(type:string,fields:object={}){
-    if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type,round,...fields}));
+    if(ws?.readyState!==WebSocket.OPEN)return false;
+    if(type==='pose'&&ws.bufferedAmount>2048)return false;
+    ws.send(JSON.stringify({type,round,...fields}));return true;
   }
   function invite(code:string){
     el('status').textContent='Esperando al invitado';
@@ -76,9 +97,9 @@ export function lobby(home:()=>void,resume:()=>void,clear:()=>void,event:(d:any)
     if(d.type==='pick')return select(true);
     if(d.type==='round'){
       document.body.classList.remove('front');
-      index=d.index;round=d.round;game=true;end=performance.now()+d.ms;
-      score=d.score[index]+' – '+d.score[1-index];
-      el('summary').hidden=true;el('clock').hidden=false;
+      index=d.index;round=d.round;game=true;limit=Math.ceil(d.ms/1000);
+      startClock('Ronda '+round+'/5 · '+d.score[index]+' – '+d.score[1-index]);
+      el('summary').hidden=true;
     }
     if(d.type==='result'){
       const diff=d.score[index]-d.score[1-index];
@@ -115,13 +136,9 @@ export function lobby(home:()=>void,resume:()=>void,clear:()=>void,event:(d:any)
     get choosing(){return options.hidden&&!document.body.classList.contains('front')},
     sensitivity:(aim:number)=>.000021*((1-aim)*Number(field('normal').value)+aim*Number(field('optic').value)),
     choose(hero:Character,map:Arena){
-      if(!pick){game=true;return true}
+      if(!pick){game=true;startClock('');return true}
       send('choose',{hero,map});page('wait','Esperando al rival…');return false;
     },
-    clock(){
-      const left=Math.max(0,Math.ceil((end-performance.now())/1000));
-      const value='RONDA '+round+'/5　 '+score+'　 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-      if(el('clock').textContent!==value)el('clock').textContent=value;
-    }
+    clock
   };
 }

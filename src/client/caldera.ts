@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {solids,pads} from './arena.ts';
+import {solids,pads,halfX,halfZ} from './arena.ts';
+import {flood,submerged,waveAge} from './lava.ts';
 
 export function caldera(scene:T.Scene,panels:T.Box3[]){
   const pi=Math.PI,tau=2*pi;
@@ -102,15 +103,40 @@ export function caldera(scene:T.Scene,panels:T.Box3[]){
       }
     }
   }
-  const rings:T.Mesh[]=[];
+  const rings:{ring:T.Mesh<T.TorusGeometry,T.MeshBasicMaterial>,pad:typeof pads[number],pulse:boolean}[]=[];
   for(const pad of pads){
     for(const r of [1.28,.99,.47]){
       const ring=new T.Mesh(new T.TorusGeometry(r,.045,8,42),new T.MeshBasicMaterial({color:r<1?0xffe48c:0xff5420}));
       ring.rotation.x=pi/2;ring.position.set(pad.x,.061,pad.z);scene.add(ring);
-      if(r===.99)rings.push(ring);
+      rings.push({ring,pad,pulse:r===.99});
     }
     for(let i=0;i<8;i++)put(cube,edge,pad.x+1.13*Math.sin(i*pi/4),.025,pad.z+1.13*Math.cos(i*pi/4),.12,.045,.16,true,i*pi/4);
   }
+  const surge=new T.Mesh(new T.PlaneGeometry(halfX*2,halfZ*2),new T.ShaderMaterial({
+    uniforms:{t:time,age:{value:0},travel:{value:flood.travel},duration:{value:flood.duration}},
+    vertexShader:`
+      varying vec2 p,grid;
+      void main(){
+        p=position.xy;grid=uv*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 p,grid;
+      uniform float t,age,travel,duration;
+      void main(){
+        float local=age-travel*(1.-max(abs(grid.x),abs(grid.y)));
+        if(local<0.||local>=duration)discard;
+        vec2 flow=p*.96+sin(p.yx*.65+t*.73)+.21*sin(p*3.1-t);
+        float crust=abs(sin(flow.x)*cos(flow.y)+.37*sin(flow.y*3.+flow.x+t)+.16*cos(flow.x*7.-t));
+        float hot=exp(-crust*4.8);
+        vec3 col=mix(vec3(.23,.008,.002),vec3(1.4,.13,.003),hot);
+        col+=vec3(1.,.62,.08)*smoothstep(.68,1.,hot);
+        float edge=1.-smoothstep(0.,.13,min(local,duration-local));
+        gl_FragColor=vec4(mix(col,vec3(1.,.82,.29),edge),1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  surge.rotation.x=-pi/2;surge.position.y=flood.level;scene.add(surge);
   // A sea of lava outside the battlements.
   const lava=new T.Mesh(new T.PlaneGeometry(236,236),new T.ShaderMaterial({
     uniforms:{t:time},vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -209,7 +235,14 @@ export function caldera(scene:T.Scene,panels:T.Box3[]){
     for(let j=1;j<pos.length;j+=3)pos[j]=(t*(1+j%7*.4)+j)%25;
     sparks.attributes.position.needsUpdate=true;
     time.value=t;
-    for(const r of rings)r.position.y=.12+.19*(1+Math.sin(t*5));
+    const age=waveAge(t);
+    surge.visible=age>=0&&age<flood.duration+flood.travel;
+    surge.material.uniforms.age.value=age;
+    for(const {ring,pad,pulse} of rings){
+      const wet=surge.visible&&submerged(t,{x:pad.x,y:0,z:pad.z});
+      ring.position.y=(wet?flood.level:0)+(pulse?.12+.19*(1+Math.sin(t*5)):.061);
+      ring.material.color.setHex(wet?0x64ffef:ring.geometry.parameters.radius<1?0xffe48c:0xff5420);
+    }
   };
 }
 

@@ -67,7 +67,7 @@ for(const level of ['faro','caldera']){
       step(flight,{mount:i===0,x:dir.x/Math.cos(.22),z:dir.z/Math.cos(.22),pitch:-.22});
       if(drone.ram(new T.Vector3(flight.x,flight.y+1.14,flight.z),i*tick)){collided=true;break}
     }
-    assert.ok(collided,level+' ram');assert.equal(c.rival,65);
+    assert.ok(collided,level+' ram');assert.equal(c.rival,95);
     drone.update(.91,.01,eye,true);assert.ok(drone.stunned);
     drone.update(3,.01,eye,true);assert.ok(!drone.stunned);
     const wall=new T.Box3().setFromCenterAndSize(eye.clone().addScaledVector(dir,4),new T.Vector3(1,5,5));
