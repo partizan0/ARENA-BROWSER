@@ -1,9 +1,9 @@
 import {Box3,MathUtils} from 'three';
-import type {Arena,Solid} from './arena.ts';
+import {arenaPeriod,type Arena,type Solid} from './arena.ts';
 import {over,height,type Player} from './motion.ts';
 
 export const zones=['Puerto neón','Torres de coral','Circuito polar','Cañón solar','Órbita violeta'];
-export const period=120,duration=10;
+export const period=arenaPeriod,duration=10;
 export function phase(time:number){
   const n=Math.floor(Math.max(0,time)/period);
   return {from:Math.max(0,n-1)%zones.length,to:n%zones.length,age:Math.max(0,time)-n*period};

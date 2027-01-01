@@ -1,4 +1,5 @@
 export const halfX = 54, halfZ = 36;
+export const arenaPeriod=60;
 export type Kind = 'floor'|'wall'|'quay'|'deck'|'plant'|'pier'|'bridge'|'step'|'cabin'|'cargo'|'ledge'|'rim'|'bumper'|'gantry'|'rail';
 export type Solid = {kind:Kind,x:number,z:number,w:number,d:number,base:number,top:number,team:number};
 export const solids: Solid[] = [];

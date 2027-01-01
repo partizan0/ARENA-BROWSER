@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import {Box3} from 'three';
 import {pads,solids} from '../src/client/arena.ts';
-import {tide} from '../src/client/tide.ts';
+import {tide,phase} from '../src/client/tide.ts';
+assert.equal(phase(59.99).to,0);
+assert.equal(phase(60).to,1);
+assert.equal(phase(120).to,2);
+assert.equal(phase(300).to,0);
 import {createPlayer,move,tick,over,height} from '../src/client/motion.ts';
 const boxes=solids.map(()=>new Box3());
 const a=tide('faro',solids,boxes),b=tide('faro',solids,boxes);
@@ -9,7 +13,7 @@ assert.equal(tide('caldera',solids,boxes).parts.length,0);
 const initial=structuredClone(b.blocks);
 const stay={x:0,z:0,jump:false,dash:false};
 for(let n=0;n<=5;n++){
-  const t=120*n;
+  const t=60*n;
   a.update(t);
   for(const {i} of a.parts){
     const s=a.blocks[i];

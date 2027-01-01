@@ -315,7 +315,7 @@ function swipe(index:number){
 }
 function armorNotice(){audio.cue('pickup');tell('Armadura · −10 % de daño',1.4)}
 function reset(side:number){
-  lavaDamage=exposure(Math.max(0,performance.now()*.001-arenaStart));
+  lavaDamage=exposure();
   Object.assign(local,suit());Object.assign(remote,suit());positions[0]=[];positions[1]=[];
   lastHead=-10;tierUntil=0;levelsHeard.fill(0);expires.fill(0);
   for(const el of [chain,critical,injury])el.getAnimations().forEach(a=>a.cancel());
@@ -559,6 +559,8 @@ function frame(now:number){
   const time=t-roundStart,small=t<local.cat,guard=t<local.guard;
   const arenaTime=Math.max(0,t-arenaStart);
   front.clock(arenaTime);
+  if(roundEnd)silence();
+  else score(audio.context,arenaTime,inCaldera?'caldera':'faro');
   if(front.online&&!roundEnd&&t>=nextSync){front.send('syncMap',{sent:t});nextSync=t+15}
   if(inCaldera&&!roundEnd){
     const n=Math.floor(arenaTime/flood.period);
@@ -574,14 +576,13 @@ function frame(now:number){
     }
   }
   if(!inCaldera&&!roundEnd){
-    score(audio.context,arenaTime);
     const n=Math.floor(arenaTime/period);
     if(n>cycle){
       cycle=n;tell('FARO 07 · '+zones[n%zones.length],3);motionPulse('#45ffed',380);
     }else if(arenaTime>=(n+1)*period-4&&cycle===n){
       cycle=n+.5;tell('Faro 07 · Cambio de sector en 4 s',3.5);
     }
-  }else silence();
+  }
   const feet=new T.Vector3(p.x,p.y,p.z);
   const previousWait=p.wait;
   if(front.online){

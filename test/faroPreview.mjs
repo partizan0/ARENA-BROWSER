@@ -11,14 +11,14 @@ const ctx=document.querySelector('canvas').getContext('2d');
 const stage=tide('faro',solids,solids.map(()=>new T.Box3()));
 const scene=new T.Scene(),draw=pixelHarbor(scene,stage);
 const camera=new T.PerspectiveCamera(68,16/9,.05,400);
-for(const [i,t] of [0,10,130,250,370,490].entries()){
+for(const [i,t] of [0,10,70,130,190,250].entries()){
   camera.position.set(...(i===0?[-21,8,9]:[-31,19,24]));
   camera.lookAt(0,i===0?6:2,0);
   stage.update(t);draw(t);
   renderer.render(scene,camera);
   const x=i%2*640,y=Math.floor(i/2)*360;
   ctx.drawImage(renderer.domElement,x,y);
-  const label=i===0?'BROWSER ARENA   //   FARO 07':('0'+(i-1)*2+':00   '+zones[i-1].toUpperCase());
+  const label=i===0?'BROWSER ARENA   //   FARO 07':('0'+(i-1)+':00   '+zones[i-1].toUpperCase());
   ctx.font='bold 18px monospace';
   ctx.fillStyle='#130c37';ctx.fillRect(x+15,y+14,ctx.measureText(label).width+22,32);
   ctx.fillStyle='#5dffe7';ctx.fillText(label,x+26,y+36);

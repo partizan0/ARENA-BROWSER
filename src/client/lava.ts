@@ -1,6 +1,6 @@
-import {halfX,halfZ} from './arena.ts';
+import {arenaPeriod,halfX,halfZ} from './arena.ts';
 
-export const flood={period:120,duration:20,travel:3,level:.2,damage:5};
+export const flood={period:arenaPeriod,duration:20,travel:3,level:.2,damage:5};
 type Point={x:number,y:number,z:number};
 
 // The leading edge crosses the arena from the outer walls to the center.
@@ -15,18 +15,19 @@ export function submerged(t:number,p:Point){
   const age=waveAge(t)-arrival(p);
   return p.y<flood.level&&age>=0&&age<flood.duration;
 }
-export function exposure(initial=0){
-  let last=initial,contact=0;
+export function exposure(){
+  let wave=-1,next=0;
   return (t:number,p:Point)=>{
-    if(t<=last)return 0;
-    const start=Math.floor(t/flood.period)*flood.period;
-    if(last<start)contact=0;
-    const before=last;last=t;
-    if(!start||p.y>=flood.level)return 0;
-    const enter=start+arrival(p);
-    contact+=Math.max(0,Math.min(t,enter+flood.duration)-Math.max(before,enter));
-    const ticks=Math.floor(contact+1e-7);
-    contact-=ticks;
+    if(!submerged(t,p)){wave=-1;return 0}
+    const current=Math.floor(t/flood.period);
+    if(current!==wave){
+      wave=current;
+      next=t+1;
+      return flood.damage;
+    }
+    if(t<next)return 0;
+    const ticks=1+Math.floor(t-next);
+    next+=ticks;
     return ticks*flood.damage;
   };
 }

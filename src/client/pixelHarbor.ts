@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {pads,type Solid} from './arena.ts';
-import {phase,duration,type tide} from './tide.ts';
+import {phase,duration,period,type tide} from './tide.ts';
 
 function art(w:number,h:number,paint:(ctx:CanvasRenderingContext2D)=>void){
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -74,7 +74,7 @@ export function pixelHarbor(scene:T.Scene,stage:ReturnType<typeof tide>){
   ].map(set=>set.map(n=>new T.Color(n).convertLinearToSRGB()));
   const colors=palette[0].map(c=>c.clone());
   const material=new T.ShaderMaterial({
-    uniforms:{palette:{value:colors},clock:{value:0}},
+    uniforms:{palette:{value:colors},clock:{value:0},warning:{value:false}},
     vertexShader:`
       attribute vec3 dims;
       attribute vec3 style;
@@ -90,7 +90,7 @@ export function pixelHarbor(scene:T.Scene,stage:ReturnType<typeof tide>){
         gl_Position=projectionMatrix*viewMatrix*wp;
       }`,
     fragmentShader:`
-      uniform vec3 palette[4];uniform float clock;
+      uniform vec3 palette[4];uniform float clock;uniform bool warning;
       flat varying vec3 kind;varying vec3 world;varying vec2 p,size;varying float light,up;
       void main(){
         vec3 ink=vec3(.073,.06,.195),tint=palette[int(kind.x+.5)];
@@ -127,7 +127,7 @@ export function pixelHarbor(scene:T.Scene,stage:ReturnType<typeof tide>){
             col=mod(cell.x+cell.y+floor(clock*5.)*.1,1.)<.49?palette[2]:ink;
           if(up<-.5)col=ink;
         }
-        if(kind.z>.5&&d<.22&&d>.07&&mod(clock,120.)>116.)
+        if(kind.z>.5&&d<.22&&d>.07&&warning)
           col=mix(col,vec3(1.,.95,.55),.5+.5*sin(clock*6.28318));
         float fog=smoothstep(38.,126.,distance(world,cameraPosition))*.66;
         gl_FragColor=vec4(mix(col,vec3(.43,.23,.69),fog),1.);
@@ -196,6 +196,7 @@ export function pixelHarbor(scene:T.Scene,stage:ReturnType<typeof tide>){
     colors.forEach((c,i)=>c.lerpColors(palette[from][i],palette[to][i],blend));
     sky.material.color.lerpColors(skies[from],skies[to],blend);
     material.uniforms.clock.value=time;
+    material.uniforms.warning.value=age>=period-4;
     if(stage.revision!==revision){
       for(const {i} of stage.parts)place(stage.blocks[i],i);
       city.instanceMatrix.needsUpdate=dims.needsUpdate=true;

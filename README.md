@@ -46,9 +46,9 @@ El archivo `render.yaml` prepara un servicio con el cliente y el servidor en el 
 
 ## Faro 07
 
-Este puerto pixelado de 108 × 72 m cambia de forma cada dos minutos. La ronda empieza en Puerto neón y pasa por Torres de coral, Circuito polar, Cañón solar y Órbita violeta. Las plataformas avisan con luz cuatro segundos antes de moverse. Cada transición dura diez segundos y mantiene la simetría entre ambos lados.
+Este puerto pixelado de 108 × 72 m cambia de forma cada minuto. La ronda empieza en Puerto neón y pasa por Torres de coral, Circuito polar, Cañón solar y Órbita violeta. Las plataformas avisan con luz cuatro segundos antes de moverse. Cada transición dura diez segundos y mantiene la simetría entre ambos lados.
 
-La pista estéreo de 60 segundos de `src/client/faro07.ogg` se incluye en ambas compilaciones. Suena dos veces por sector. En práctica el reloj se detiene al pausar y en los duelos se sincroniza con el servidor.
+La pista estéreo de 60 segundos de `src/client/faro07.ogg` se incluye en ambas compilaciones. Suena una vez por sector. En práctica el reloj se detiene al pausar y en los duelos se sincroniza con el servidor.
 
 - Los muelles están a 6,4 m. Sus cabinas y contenedores permiten salir a cubierto.
 - La pasarela central está a 5,1 m. Cruza el pórtico por el medio o pasa bajo el puente para cambiar de lado sin exponerte arriba.
@@ -57,7 +57,9 @@ La pista estéreo de 60 segundos de `src/client/faro07.ogg` se incluye en ambas 
 
 ## La Caldera
 
-Cada dos minutos, la lava avanza desde los bordes de La Caldera hacia el centro en tres segundos. Cada zona permanece cubierta 20 segundos y luego se despeja en el mismo orden. El contacto con la lava quita 5 puntos de vida por segundo sin consumir armadura. Las escaleras y plataformas quedan a salvo y los trampolines se iluminan en turquesa mientras están rodeados de lava.
+La música de La Caldera se reproduce en un bucle estéreo de 3 minutos y 27,5 segundos. El juego online carga la pista del mapa elegido y la versión offline incluye ambas canciones. En Ajustes puedes cambiar el volumen de la música por separado.
+
+Cada minuto, la lava avanza desde los bordes de La Caldera hacia el centro en tres segundos. Cada zona permanece cubierta 20 segundos y luego se despeja en el mismo orden. Cada contacto con la lava quita 5 puntos de vida de inmediato y otros 5 por cada segundo que sigas dentro, sin consumir armadura. Las escaleras y plataformas quedan a salvo y los trampolines se iluminan en turquesa mientras están rodeados de lava.
 
 ## Controles
 
