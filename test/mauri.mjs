@@ -49,12 +49,14 @@ assert.equal(castRope(m,13.31,down,walls,Infinity).act,'miss');
 assert.equal(castRope(m,23.309,down,walls,Infinity),undefined);
 assert.equal(castRope(m,m.ropeReady,down,walls,Infinity).act,'anchor');
 const p={...createPlayer(),x:0,y:0,z:0},ground=[{x:0,z:0,w:40,d:40,base:-1,top:0,kind:'floor'}];
-assert(startSlide(p,1,0));
-for(let i=0;i<600;i++){
-  if(i===599)assert(!startSlide(p,1,0));
+assert(startSlide(p,1,0,20));
+for(let i=0;i<60;i++){
   move(p,{x:0,z:0,jump:false,dash:false},ground,[]);
 }
-assert(Math.abs(p.x-8)<.001);assert(startSlide(p,1,0));
+assert(Math.abs(p.x-8)<.001);
+assert.equal(p.slideReady,25);
+assert(!startSlide(p,1,0,24.999));assert(startSlide(p,1,0,25));
+console.log('Shift 8 m: bloqueado a 4.999 s y disponible a 5.000 s');
 const deck=loadout(false,false,false,true);
 for(let i=0;i<14;i++)assert(updateCombat(deck,i*.25,true));
 assert.equal(deck.ammo,0);updateCombat(deck,6,false);assert.equal(deck.ammo,14);
@@ -72,6 +74,8 @@ try{
   }
   const shoot=y=>a.send('fire',{round:1,dirs:[[0,y,-4]]});
   const skill=(act,dir)=>a.send('magic',{act,round:1,dir});
+  skill('slide');assert.equal((await b.next('magic')).act,'slide');
+  const slideStart=performance.now();
   shoot(0);await shared('card');await hp(95);
   skill('charge');await shared('charge');await wait(255);
   const start=performance.now();shoot(-.62);assert.equal((await shared('card')).left,6);await hp(92);
@@ -84,5 +88,7 @@ try{
   do{last=await b.next('drag')}while(!last.done);
   assert(new V(...last.pos).distanceTo(new V(...anchor.end))<.01);
   skill('rope',[0,-1,0]);await a.next('ropeHint');
+  skill('slide');await wait(Math.max(0,5020-(performance.now()-slideStart)));
+  skill('slide');assert.equal((await b.next('magic')).act,'slide');
   console.log('OK Mauri: hitscan 3/5, seven cards, 500ms fuse, +5, moving platforms, slide, rope and two clients.');
 }finally{for(const ws of sockets)ws.terminate();server.close()}

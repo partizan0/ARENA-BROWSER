@@ -546,9 +546,10 @@ window.addEventListener('keydown',e=>{
   if(code==='ShiftLeft'||code==='ShiftRight'){
     if(c.cards){
       if(!locked)return;
-      if(p.cool)return tell('Deslizamiento · '+Math.ceil(p.cool*tick)+' s');
+      const now=performance.now()*.001;
+      if(now<p.slideReady)return tell('Deslizamiento · '+Math.ceil(p.slideReady-now)+' s');
       const a=held('KeyD')-held('KeyA'),f=held('KeyW')-held('KeyS')||(!a?1:0);
-      if(!startSlide(p,a*Math.cos(yaw)-f*Math.sin(yaw),-a*Math.sin(yaw)-f*Math.cos(yaw)))tell('Deslízate en el suelo');
+      if(!startSlide(p,a*Math.cos(yaw)-f*Math.sin(yaw),-a*Math.sin(yaw)-f*Math.cos(yaw),now))tell('Deslízate en el suelo');
       else {audio.magic('slide');front.send('magic',{act:'slide'})}
       return;
     }
@@ -729,6 +730,7 @@ function frame(now:number){
   if(choosing){menu.draw(now*.001);requestAnimationFrame(frame);return}
   if(front.paused&&!front.online){
     roundStart+=dt;
+    if(p.slideReady)p.slideReady+=dt;
     if(deckState.ready)deckState.ready+=dt;
     if(deckState.ropeReady)deckState.ropeReady+=dt;
     if(deckState.hold)deckState.hold+=dt;

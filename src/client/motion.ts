@@ -8,7 +8,7 @@ const gravity = 27, eps = .00001;
 export const bounceSpeed=Math.sqrt(2*gravity*7)+gravity*tick/2;
 export function createPlayer(){
   return {...spawns[0],vx:0,vy:0,vz:0,ground:true,coyote:.1,buffer:0,
-    slideTicks:0,blast:0,bx:0,by:0,bz:0,flight:0,cool:0,dash:0,boost:0,stepOffset:0,jumps:0,
+    slideReady:0,slideTicks:0,blast:0,bx:0,by:0,bz:0,flight:0,cool:0,dash:0,boost:0,stepOffset:0,jumps:0,
     climb:0,wait:0,grip:false,detach:0,nx:0,nz:0,ride:0,saddle:0};
 }
 export type Player = ReturnType<typeof createPlayer>;
@@ -45,11 +45,11 @@ function slide(p:Player, axis:'x'|'z', delta:number,near:Solid[]){
   }
 }
 export const slideCooldown=5;
-export function startSlide(p:Player,x:number,z:number){
-  if(!p.ground||p.cool||p.blast)return false;
+export function startSlide(p:Player,x:number,z:number,now:number){
+  if(!p.ground||now<p.slideReady||p.blast)return false;
   const scale=8/(.5*(Math.hypot(x,z)||1));
   p.vx=x*scale;p.vz=z*scale;p.dash=p.slideTicks=Math.round(.5/tick);
-  p.cool=slideCooldown/tick;p.flight=p.buffer=0;
+  p.slideReady=now+slideCooldown;p.flight=p.buffer=0;
   return true;
 }
 export function repel(p:Player,d:{x:number,y:number,z:number}){
