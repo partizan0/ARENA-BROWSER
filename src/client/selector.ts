@@ -122,43 +122,29 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
     const halfH=Math.max(3.75,5.7/aspect);
     cam.top=halfH;cam.bottom=-halfH;cam.right=halfH*aspect;cam.left=-cam.right;cam.updateProjectionMatrix();
     const shift=1-Math.exp(-9*Math.max(0,t-startTime));
-    const cover=document.body.classList.contains('front');
-    cat.visible=cover||chosen==='anarcogato';
-    old.root.visible=cover||chosen==='tocon';body.visible=cat.visible;
-    mage.root.visible=!cover&&chosen==='mauri';
+    cat.visible=chosen==='anarcogato';
+    old.root.visible=chosen==='tocon';body.visible=cat.visible;
+    mage.root.visible=chosen==='mauri';
     if(mage.root.visible){
       mage.root.scale.setScalar(2.54);mage.root.position.set(cam.right*.424+1-shift,-2.36,0);
       mage.root.rotation.y=-.21+.123*Math.sin(t);mage.update(t,0,0,false,0,10,0,false,false,false);
     }
-    hip.root.visible=!cover&&chosen==='javi';
+    hip.root.visible=chosen==='javi';
     if(hip.root.visible){
       hip.root.scale.setScalar(2.75);hip.root.position.set(cam.right*.43+1-shift,-2.39,0);
       hip.root.rotation.y=-.29+.09*Math.sin(t);hip.update(t);
     }
-    robot.root.visible=cover||chosen==='cadete';
+    robot.root.visible=chosen==='cadete';
     if(robot.root.visible){
       robot.root.scale.setScalar(2.88);
       robot.root.position.set(cam.right*.41+1-shift,-2.53,0);
       robot.root.rotation.y=-.195+.087*Math.sin(t);robot.update(t);
     }
-    const size=cover?Math.min(1.18,cam.right/7.5):1;
-    body.scale.setScalar(size);old.root.scale.setScalar(cover?size*.85:1);
     body.position.set(cam.right*.40+1-shift,-.21+.041*Math.sin(t*2.66),0);
     body.rotation.y=-.29+.081*Math.sin(1.37*t)-.5*(1-shift);
     old.root.position.copy(body.position);old.root.rotation.y=-.14+.09*Math.sin(1.45*t)-.4*(1-shift);
     old.head.rotation.set(.033*Math.cos(t*2),.114+.083*Math.sin(t*1.34),-.05);
     head.rotation.set(.04*Math.cos(2*t),.13+.075*Math.cos(1.88*t),-.065+.025*Math.sin(t*1.45));
-    if(cover){
-      robot.root.scale.setScalar(size*3.49);
-      robot.root.position.set(cam.right*.456,3.43-size*7.53+.036*Math.sin(t*2),-5);
-      robot.root.rotation.y=-.17+.068*Math.sin(t);
-      body.position.set(cam.right*.15,-1.18+.044*Math.sin(t*2.1),1.8);
-      body.rotation.y=-.48+.047*Math.sin(t);
-      head.rotation.y=.23+.066*Math.sin(t*1.3);
-      old.root.position.set(cam.right*.75,-.44+.046*Math.cos(t*2),-2.7);
-      old.root.rotation.y=.29+.045*Math.cos(t);
-      old.head.rotation.y=-.19+.055*Math.sin(t*1.4);
-    }
     const blink=Math.abs(Math.sin(t*.815));
     for(const eye of eyes)eye.scale.y=Math.min(1,.05+blink*18);
     renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(stage,cam);

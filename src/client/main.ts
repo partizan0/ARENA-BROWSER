@@ -527,6 +527,16 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(choosing){
+    if(document.body.classList.contains('front')&&!ui('actions').hidden&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+      const items=Array.from(document.querySelectorAll<HTMLButtonElement>('#actions button'));
+      const index=items.findIndex(button=>button===document.activeElement);
+      if(code==='ArrowDown'||code==='ArrowUp'){
+        e.preventDefault();
+        const step=code==='ArrowDown'?1:-1;
+        items[index<0?(step===1?0:items.length-1):(index+step+items.length)%items.length].focus();
+      }else if(code==='Enter'&&index===-1&&!e.repeat){e.preventDefault();items[0].click()}
+      return;
+    }
     if(front.choosing&&e.code==='Enter' && !(e.target instanceof HTMLButtonElement))ui('start').click();
     return;
   }
@@ -727,7 +737,7 @@ function frame(now:number){
       reset(spawnSide);tell('Haz clic para controlar la cámara',4);
     }
   }
-  if(choosing){menu.draw(now*.001);requestAnimationFrame(frame);return}
+  if(choosing){if(!document.body.classList.contains('front'))menu.draw(now*.001);requestAnimationFrame(frame);return}
   if(front.paused&&!front.online){
     roundStart+=dt;
     if(p.slideReady)p.slideReady+=dt;
