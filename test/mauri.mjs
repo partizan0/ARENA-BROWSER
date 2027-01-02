@@ -50,8 +50,8 @@ assert.equal(castRope(m,23.309,down,walls,Infinity),undefined);
 assert.equal(castRope(m,m.ropeReady,down,walls,Infinity).act,'anchor');
 const p={...createPlayer(),x:0,y:0,z:0},ground=[{x:0,z:0,w:40,d:40,base:-1,top:0,kind:'floor'}];
 assert(startSlide(p,1,0));
-for(let i=0;i<1200;i++){
-  if(i===1199)assert(!startSlide(p,1,0));
+for(let i=0;i<600;i++){
+  if(i===599)assert(!startSlide(p,1,0));
   move(p,{x:0,z:0,jump:false,dash:false},ground,[]);
 }
 assert(Math.abs(p.x-8)<.001);assert(startSlide(p,1,0));

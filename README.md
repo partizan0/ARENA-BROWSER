@@ -81,7 +81,7 @@ Cada clic dispara un cohete sin espera entre disparos. El proyectil conserva su 
 ### Mauri, mago de la baraja
 
 - Doble salto. La baraja tiene 14 cartas y se baraja con R. Cada clic izquierdo dispara una carta de impacto instantáneo que hace 3 de daño al cuerpo y 5 a la cabeza.
-- Shift en el suelo permite deslizarse 8 metros en la dirección de movimiento. Recarga en 10 segundos.
+- Shift en el suelo permite deslizarse 8 metros en la dirección de movimiento. Recarga en 5 segundos.
 - Con el primer clic derecho marca el suelo a un máximo de 32 metros. Con el segundo apunta al rival para atraerlo al ancla y sujetarlo 2 segundos. El segundo lanzamiento inicia una recarga de 10 segundos, aciertes o falles. Si fallas, el ancla desaparece. Las paredes bloquean el lazo.
 - Q carga las siguientes 7 cartas. Cada carta se adhiere al punto de impacto y explota 0,5 segundos después. La explosión hace 5 de daño adicional en un radio de 1,5 metros. Recarga en 30 segundos.
 

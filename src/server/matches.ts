@@ -16,7 +16,7 @@ import {lifts,launcher,rocket,advanceRocket,blastDirection,impulse,type Rocket} 
 import {damage} from '../client/combat.ts';
 import {catches,towTarget} from '../client/grab.ts';
 import {chooseArena,solids,pads,spawns,type Arena} from '../client/arena.ts';
-import {createPlayer,move,tick,type Player} from '../client/motion.ts';
+import {createPlayer,move,tick,slideCooldown,type Player} from '../client/motion.ts';
 import {roster,claw,mount,reach,switchMs,type Character} from '../client/characters.ts';
 import {connect,loadout,refill,reload,updateCombat,shotDamage} from '../client/combat.ts';
 
@@ -368,7 +368,7 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=switchMs){
         const dt=motion.stamp<0?0:stamp-motion.stamp;
         motion.tokens=tokens-1;motion.stamp=stamp;
         const frame=readPresence(d,p.state.cat);
-        if(p.state.cards)frame.dash=frame.dash&&frame.ground&&now<p.magic.slide-9.43;
+        if(p.state.cards)frame.dash=frame.dash&&frame.ground&&now<p.magic.slide-slideCooldown+.57;
         track(p.pose,frame,d.yaw,new T.Vector3(x,y,z).sub(p.pos),dt,now);
         p.poseAt=now;p.pos.set(x,y,z);
         const time=now-m.started;
@@ -427,7 +427,7 @@ export function matches(wss:WebSocketServer,roundMs=600000,pauseMs=switchMs){
         connect(state,now,skill?'skill':'shot',base*guard(rival,now,p.pos),id,rival.state);
       }
       if(d.type==='magic'&&state.cards){
-        if(d.act==='slide'&&now>=p.magic.slide-.05){p.magic.slide=now+10;send(rival,{type:'magic',owner:m.pair.indexOf(p),act:'slide'})}
+        if(d.act==='slide'&&now>=p.magic.slide-.05){p.magic.slide=now+slideCooldown;send(rival,{type:'magic',owner:m.pair.indexOf(p),act:'slide'})}
         if(d.act==='charge'&&charge(p.magic,now))spell(m,p,{act:'charge'});
         if(d.act==='rope'&&vec(d.dir)){
           const dir=new T.Vector3().fromArray(d.dir).normalize();if(!dir.lengthSq())return;

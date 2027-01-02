@@ -44,11 +44,12 @@ function slide(p:Player, axis:'x'|'z', delta:number,near:Solid[]){
     if(axis==='x') p.vx=0; else p.vz=0;
   }
 }
+export const slideCooldown=5;
 export function startSlide(p:Player,x:number,z:number){
   if(!p.ground||p.cool||p.blast)return false;
   const scale=8/(.5*(Math.hypot(x,z)||1));
   p.vx=x*scale;p.vz=z*scale;p.dash=p.slideTicks=Math.round(.5/tick);
-  p.cool=10/tick;p.flight=p.buffer=0;
+  p.cool=slideCooldown/tick;p.flight=p.buffer=0;
   return true;
 }
 export function repel(p:Player,d:{x:number,y:number,z:number}){
