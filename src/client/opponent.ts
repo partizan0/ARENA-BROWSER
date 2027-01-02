@@ -1,4 +1,7 @@
 import {pixels} from './pixels.ts';
+import {magician} from './mauriView.ts';
+import {hippoModel} from './javiView.ts';
+import {gunPulse} from './recoil.ts';
 import {salmon,melee} from './salmon.ts';
 import {playback,type MotionFrame} from './playback.ts';
 import {automaton,kitten} from './cadetView.ts';
@@ -12,7 +15,7 @@ import {claw,reach,type Character} from './characters.ts';
 import {reloadTime} from './combat.ts';
 import {readPresence,soundBits,type Cue} from './presence.ts';
 
-type Weapon='bow'|'bomb'|'shotgun'|'rifle'|'sniper'|'rocket';
+type Weapon='card'|'banana'|'bow'|'bomb'|'shotgun'|'rifle'|'sniper'|'rocket';
 const V=T.Vector3,up=new V(0,1,0),pi=Math.PI;
 const clamp=T.MathUtils.clamp,smooth=T.MathUtils.smootherstep;
 function group(parent:T.Object3D,x=0,y=0,z=0){
@@ -137,7 +140,7 @@ export function opponent(){
   }
   const halo=part(root,new T.TorusGeometry(.285,.021,6,22),gold,0,2.02,0,true);
   const ordinary=[...root.children].filter(g=>g!==torso&&g!==halo);
-  const robot=automaton(root),pet=kitten(root);
+  const mage=magician(root),hip=hippoModel(root),robot=automaton(root),pet=kitten(root);
   let morph=0,guard=0;
   const travel=new V(),target=new V(),velocity=new V(),dir=new V(),aim=new V(),origin=new V(),hookEnd=new V();
   const a=new V(),b=new V(),c=new V(),q=new T.Quaternion();
@@ -155,7 +158,9 @@ export function opponent(){
     kit.jacket.visible=cat.visible;
     for(const g of wardrobe)g.visible=cat.visible;
     for(const g of robes)g.visible=wizard.visible;
-    for(const obj of ordinary)obj.visible=id!=='cadete';
+    for(const obj of ordinary)obj.visible=id!=='cadete'&&id!=='javi'&&id!=='mauri';
+    mage.root.visible=id==='mauri';
+    hip.root.visible=id==='javi';hip.act({act:'end',pos:[]},0);
     pig.visible=false;body.visible=id==='anarcogato';
     robot.root.visible=id==='cadete';pet.root.visible=false;
     stride=walk=aimPitch=oldStage=0;catching=slashAudio=false;motion.reset();
@@ -191,7 +196,7 @@ export function opponent(){
     if(weapon==='bomb')pet.update(t,walk,0);
     if(auto)gesture('reload',t);
   }
-  function update(t:number,dt:number,viewer:T.Vector3,play:(name:Cue)=>void){
+  function update(t:number,dt:number,viewer:T.Vector3,play:(name:Cue)=>void,charged=false){
     const snapshot=motion.sample(t,dt);
     if(snapshot){
       root.position.copy(snapshot.pos);velocity.copy(snapshot.velocity);
@@ -212,7 +217,8 @@ export function opponent(){
     const impact=Math.exp(-15*(t-hurt)),land=Math.exp(-16*(t-landing));
     const sway=Math.sin(stride),bob=.045*walk*Math.abs(sway)-.104*land+.012*Math.sin(t*3);
     const burst=Math.exp(-age*(heavy?10:24)),catAge=t-slash;
-    const recoil=gunType==='rifle'||gunType==='sniper'?0:burst;
+    const pulse=gunType==='rifle'||gunType==='sniper'?gunPulse(age):null;
+    const recoil=pulse?.back??burst,barrelLift=pulse?.lift??burst;
     const slashing=catAge<claw.launch,cast=t-hook,stretch=cast<limit*2/reach.speed;
     const loading=clamp((t-reload)/reloadTime,0,1),tilt=rocket?0:smooth(loading,0,.22)-smooth(loading,.73,1);
     const stage=Number(loading>.19)+Number(loading>.63)+Number(loading>.81);
@@ -228,11 +234,11 @@ export function opponent(){
     halo.visible=t<stun;halo.rotation.set(1.35,t*6,.13);
     pig.position.y=.467+.038*Math.sin(t*11);
     gun.position.set(state.scoped?-.045:-.174,hero==='tocon'?1.065:state.scoped?1.429:1.23,.295-.127*recoil);
-    gun.rotation.set(-aimPitch-.252*recoil+.54*tilt+(boost?.41:0),0,-.63*tilt-.08*walk*sway);
+    gun.rotation.set(-aimPitch-.252*barrelLift+.54*tilt+(boost?.41:0),0,-.63*tilt-.08*walk*sway);
     if(age<.095&&aim.lengthSq()){
       const local=a.copy(aim).applyQuaternion(q.copy(root.quaternion).invert());
       gun.rotation.y=Math.atan2(local.x,local.z);
-      gun.rotation.x=-Math.asin(clamp(local.y,-1,1))-.252*recoil;
+      gun.rotation.x=-Math.asin(clamp(local.y,-1,1))-.252*barrelLift;
     }
     const cad=hero==='cadete',small=cad&&t<morph;
     robot.root.visible=cad&&!small;pet.root.visible=small;
@@ -242,7 +248,9 @@ export function opponent(){
       robot.update(t,stride,walk,air,aimPitch,age,loading,t<guard,rocket||swing,swing?fish.root.position:undefined);
       pet.update(t,walk,age,t<guard);
     }
-    gun.visible=!swing&&(cad?rocket&&!small:!slashing&&!climbing);
+    if(hero==='mauri')mage.update(t,stride,walk,air,aimPitch,age,loading,rocket||swing,charged,state.dash);
+    if(hero==='javi')hip.update(t,stride,walk,air,aimPitch,age,loading,rocket||swing);
+    gun.visible=!swing&&(cad||hero==='javi'||hero==='mauri'?rocket&&!small:!slashing&&!climbing);
     sg.visible=hero==='tocon'&&!rocket;ak.visible=!rocket&&!sg.visible;launcher.visible=rocket;
     mag.position.y=-.16-.34*(smooth(loading,.18,.41)-smooth(loading,.47,.65));
     shotgunModel.breach.rotation.x=-.68*(smooth(loading,.13,.25)-smooth(loading,.73,.82));
@@ -251,7 +259,7 @@ export function opponent(){
     muzzle.visible=age<(heavy?.094:.066);
     flash.scale.setScalar((heavy?1.27:.81)*(.74+burst*.55));flash.material.rotation=shot*39;
     flare.scale.setScalar(burst+.4);
-    caseMesh.visible=!cad&&age<.34&&gunType!=='rocket'&&gunType!=='shotgun';
+    caseMesh.visible=!cad&&hero!=='javi'&&hero!=='mauri'&&age<.34&&gunType!=='rocket'&&gunType!=='shotgun';
     caseMesh.position.set(-.19-age*2,1.25+age*(2.7-8*age),.42-age*.55);
     caseMesh.rotation.set(age*23,age*13,age*31);
     if(catching)hookEnd.copy(viewer).sub(root.position).applyQuaternion(q.copy(root.quaternion).invert());
@@ -291,7 +299,7 @@ export function opponent(){
       l.palm.scale.setScalar(s===1&&(catching||stretch)?1.43:1);
     }
   }
-  return {root,target,get view(){return motion.view},spawn,update,equip,pose,gesture,shoot,
+  return {root,target,hippo:hip.act,get view(){return motion.view},spawn,update,equip,pose,gesture,shoot,
     trail(t:number):Cue|undefined{return state.dash||t-dash<.12?'dash':pig.visible?'wing':state.grip?'climb':undefined},
     grab(active:boolean){catching=active;hook=-10},
     hit(t:number){hurt=t},

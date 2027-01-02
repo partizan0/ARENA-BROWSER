@@ -364,15 +364,16 @@ export function createViewModel(renderer:T.WebGLRenderer){
     const rack=ease(.738,.818)-ease(.818,.875);
     const settle=ease(.857,.932)-ease(.932,1);
     const hip=1-aim;
-    rig.position.set(hip*(1.51+.051*swing*Math.sin(stride)-lagX*.56)-.72*raise,
+    const {back,lift:rise}=pulse;
+    rig.position.set(hip*(1.51+.051*swing*Math.sin(stride)-lagX*.56)-.72*raise+.034*back,
       -.72-hip*.59+hip*(.011*Math.sin(t*1.82)+.032*swing*Math.sin(2*stride)+lift+lagY*.52)
-        +.925*raise+.064*lock-.09*settle,
-      -5.32+.61*aim+.16*raise-.095*lock);
+        +.925*raise+.064*lock-.09*settle+.065*rise,
+      -5.32+.61*aim+.16*raise-.095*lock+.39*back);
     rig.rotation.order='YXZ';
     rig.position.y-=3.95*lower;
-    rig.rotation.set(-.046*hip+.555*raise+.031*lock-.02*settle+.24*lagY,
+    rig.rotation.set(-.046*hip+.555*raise+.031*lock-.02*settle+.24*lagY+.102*rise,
       .074*hip+.435*raise-.06*away+.24*lagX,
-      -.035*hip-.4*raise+.12*away+.016*swing*Math.cos(stride)-lagX*.26);
+      -.035*hip-.4*raise+.12*away+.016*swing*Math.cos(stride)-lagX*.26-.033*back);
     bolt.position.z=.47*pulse.bolt+.62*rack;
     mag.rotation.set(.27*tilt+.12*away,.38*away,-.17*away);
     mag.position.set(-.83*away-.44*exchange,-2.61*away-.13*tilt+.04*lock-1.24*exchange,-.41*away+.08*tilt);

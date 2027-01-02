@@ -10,6 +10,8 @@ En Windows abre **Jugar-online.cmd** y deja la ventana del servidor abierta mien
 
 Al emparejarse, ambos confirman su personaje y su voto de mapa en 90 segundos. Si votan distinto se sortea entre los dos mapas. Haz clic en la arena para capturar el ratón. Se juegan cinco rondas con vida y habilidades restablecidas y lados alternados. Cada ronda termina por eliminación o a los diez minutos. Gana quien tenga más vida, con igualdad no hay punto. Gana la partida quien sume más rondas. Si un jugador sale se cancela el duelo.
 
+Entre rondas hay 7 segundos para cambiar de personaje con un clic o con las teclas 1, 2, 3, 4 y 5. Si no eliges otro, conservas el actual. El mapa y el marcador se mantienen. La forma de gata de Cadete lanza bombas que explotan al tocar al enemigo o el escenario y causan 6 de daño en un radio de 2,5 metros.
+
 Con Esc ajusta las dos sensibilidades por separado. El valor inicial es 100 % en la mira normal y 25 % en la telescópica. Se guardan en el navegador por origen. El reloj online sigue contando. M, F, T y P son controles de entrenamiento.
 
 ## Herramientas
@@ -76,17 +78,31 @@ Cada clic dispara un cohete sin espera entre disparos. El proyectil conserva su 
 - **Shift** invoca al cerdito durante 4 s. Vuela hacia la mira, usa WASD para dirigirlo, espacio para subir o Shift para desmontar. Una embestida inflige 5 de daño, aturde durante 1,5 s y termina el vuelo. Recarga en 14 s.
 - **Q** extiende el brazo hasta 22 m y trae al objetivo hacia ti. Las paredes interrumpen el alcance y el arrastre. Recarga en 8 s.
 
+### Mauri, mago de la baraja
+
+- Doble salto. La baraja tiene 14 cartas y se baraja con R. Cada clic izquierdo dispara una carta de impacto instantáneo que hace 3 de daño al cuerpo y 5 a la cabeza.
+- Shift en el suelo permite deslizarse 8 metros en la dirección de movimiento. Recarga en 10 segundos.
+- Con el primer clic derecho marca el suelo a un máximo de 32 metros. Con el segundo apunta al rival para atraerlo al ancla y sujetarlo 2 segundos. El segundo lanzamiento inicia una recarga de 10 segundos, aciertes o falles. Si fallas, el ancla desaparece. Las paredes bloquean el lazo.
+- Q carga las siguientes 7 cartas. Cada carta se adhiere al punto de impacto y explota 0,5 segundos después. La explosión hace 5 de daño adicional en un radio de 1,5 metros. Recarga en 30 segundos.
+
+### Javi la hipopótama
+
+- Doble salto y banana automática de 15 balas. Cada impacto hace 3 de daño al cuerpo o 5 a la cabeza.
+- Clic derecho para pelar la banana. La cáscara queda en el suelo durante dos minutos, sigue a las plataformas y explota en confeti al caducar o cuando la pisa el rival. Solo la pisada causa 7 de daño. Recarga en 20 segundos.
+- Shift para rodar como balón y dirigir cinco rebotes de 7 metros con WASD. Cada aterrizaje causa 5 de daño en un radio de 3 metros. Recarga en 20 segundos.
+- Q dispara un rayo desde la boca, con 7 de daño y 5 metros de empuje en sentidos opuestos. Apunta al suelo para impulsarte hacia arriba. Al gastar el tercer rayo comienza una recarga de 30 segundos que devuelve los tres a la vez.
+
 ### Anarcogato y Cadete
 
 Shift hace un dash de 7 m en la dirección de movimiento o hacia delante si estás quieto. Un muro puede acortar el recorrido. El dash vuelve a estar listo en 5 s.
 
-Cadete tiene un salto. Anarcogato añade estas habilidades.
+Cadete tiene doble salto. Anarcogato añade estas habilidades.
 
 - **Espacio · Doble salto**. Pulsa una vez por cada salto. Mientras C está activa puedes encadenar tres en total. Aterrizar restablece los saltos. Un impulsor cuenta como despegue.
 - **C · Trepa**. Durante 5 s, avanza hacia una pared sólida con W para subir. Usa S para bajar, A y D para desplazarte a los lados y espacio para despegarte. Puedes detenerte en la pared. La recarga de 30 s empieza al activar la habilidad. El límite exterior invisible no se puede escalar.
 - **Q · Doble zarpazo**. Mira al dron a menos de 5 m. Dos golpes separados por 0,24 s infligen 10 puntos cada uno si conectan. El objetivo queda aturdido hasta el lanzamiento a los 0,64 s del inicio. El impulso lo aleja de ti y respeta los obstáculos. La recarga es de 35 s.
 
-**AK-47 automático.** Mantén el clic izquierdo para disparar a 10 tiros por segundo. Las balas van al centro de la mira, sin dispersión ni retroceso, incluso al saltar o moverte.
+**AK-47 automático.** Mantén el clic izquierdo para disparar a 10 tiros por segundo. El arma retrocede al disparar sin mover la cámara. Las balas van al centro de la mira incluso al saltar o moverte.
 
 **Francotirador.** Un toque derecho activa o desactiva la mira 4×. Si mantienes pulsado el botón derecho, se cierra al soltarlo. La cruz graduada sustituye a la mira verde. Cada clic izquierdo dispara un tiro centrado de 5 de daño al cuerpo o 7 a la cabeza y consume 5 balas. Anarcogato tiene cuatro intentos por cargador. La mira muestra los intentos disponibles y el cuarto tiro activa la recarga automática. Hay 0,95 s de espera tras el disparo. Si quedan menos de 5 balas, al intentar disparar se inicia la recarga y tendrás que volver a apuntar.
 

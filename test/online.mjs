@@ -3,7 +3,7 @@ import {WebSocketServer,WebSocket} from 'ws';
 import {once} from 'node:events';
 import {matches} from '../src/server/matches.ts';
 const server=new WebSocketServer({host:'127.0.0.1',port:0});
-matches(server,1500,85);
+matches(server,1500,300);
 await once(server,'listening');
 const sockets=[];
 async function client(){
@@ -37,6 +37,9 @@ try{
   for(let i=1;i<=5;i++){
     const x=await a.next('round'),y=await b.next('round');
     assert.equal(x.map,'caldera');assert.equal(x.round,i);assert.notEqual(x.side,y.side);
+    assert.deepEqual(x.heroes,y.heroes);
+    assert.deepEqual(x.heroes,['tocon',i===2?'cadete':'anarcogato']);
+    a.send('switchHero',{round:i,hero:'cadete'});
     if(i===1||i===4){
       a.send('pose',{round:i,pos:[0,0,2],yaw:0,pitch:.4,ground:false,vy:9,events:2});
       b.send('pose',{round:i,pos:[0,0,-2],yaw:0});
@@ -114,6 +117,14 @@ try{
     }
     const r=await a.next('result');
     assert.deepEqual(r,await b.next('result'));
+    assert.equal(r.switchMs,i===5?0:300);
+    if(i===1){
+      b.send('switchHero',{round:i,hero:'tocon'});
+      b.send('switchHero',{round:i,hero:'cadete'});
+      b.send('switchHero',{round:i,hero:'invalid'});
+      a.send('switchHero',{round:i-1,hero:'cadete'});
+    }
+    if(i===2)b.send('switchHero',{round:i,hero:'anarcogato'});
     assert.equal(r.winner,i===5?0:[1,3,4].includes(i)?1:-1);assert.equal(r.final,i===5);
     assert.deepEqual(r.score,[i===5?1:0,i>=4?3:i>=3?2:1]);
   }

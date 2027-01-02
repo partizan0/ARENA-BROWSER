@@ -41,6 +41,33 @@ export function hitZones(hero:Character,pos:V,p:Track,t:number,ride=false,small=
     const axis=b.clone().sub(a);
     zone(a.clone().lerp(b,.5),r,axis.length()/2+r*.58,r,false,new Quaternion().setFromUnitVectors(axis.normalize(),up));
   }
+  if(hero==='mauri'){
+    const shift=f.dash?-.58:bob;
+    zone(new V(0,1.565+shift,0),.23,.22,.218,true);
+    zone(new V(0,1+shift,0),.303,.374,.21);
+    for(const s of [-1,1]){
+      const step=f.dash?-1.37:s*(air?.5:walk*.74*Math.sin(p.phase));
+      const a=new V(s*.134,f.dash?.213:.714,0);
+      segment(a,a.clone().add(new V(0,-.606*Math.cos(step),-.606*Math.sin(step))),.11);
+      const shoulder=new V(s*.306,1.219+shift,0);
+      const hand=new V(0,-.251,.377).applyEuler(new Euler(-.53-f.pitch*.68,-s*.265,0)).add(shoulder);
+      segment(shoulder,hand,.107);
+    }
+    return {zones,pos,yaw:p.yaw};
+  }
+  if(hero==='javi'){
+    if(small)zone(new V(0,.56,0),.56);
+    else {
+      zone(new V(0,1.57,.05),.355,.32,.354,true);
+      zone(new V(0,1.49,.29),.34,.175,.195,true);
+      zone(new V(0,.94,0),.37,.49,.32);
+      for(const s of [-1,1]){
+        zone(new V(s*.18,.29,0),.165,.31,.19);
+        zone(new V(s*.36,1,.16),.148,.23,.24);
+      }
+    }
+    return {zones,pos,yaw:p.yaw};
+  }
   if(small){
     zone(new V(0,.45,.205),.202,.184,.19,true);
     zone(new V(0,.272,-.076),.199,.182,.31);

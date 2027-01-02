@@ -5,9 +5,10 @@ export const radius = .37, height = 1.8, tick = 1/120;
 export const dashTicks=24,dashLength=7,dashCooldown=5/tick,climbTicks=600,climbCooldown=3600;
 export const moveScale=.95;
 const gravity = 27, eps = .00001;
+export const bounceSpeed=Math.sqrt(2*gravity*7)+gravity*tick/2;
 export function createPlayer(){
   return {...spawns[0],vx:0,vy:0,vz:0,ground:true,coyote:.1,buffer:0,
-    flight:0,cool:0,dash:0,boost:0,stepOffset:0,jumps:0,
+    slideTicks:0,blast:0,bx:0,by:0,bz:0,flight:0,cool:0,dash:0,boost:0,stepOffset:0,jumps:0,
     climb:0,wait:0,grip:false,detach:0,nx:0,nz:0,ride:0,saddle:0};
 }
 export type Player = ReturnType<typeof createPlayer>;
@@ -43,8 +44,20 @@ function slide(p:Player, axis:'x'|'z', delta:number,near:Solid[]){
     if(axis==='x') p.vx=0; else p.vz=0;
   }
 }
+export function startSlide(p:Player,x:number,z:number){
+  if(!p.ground||p.cool||p.blast)return false;
+  const scale=8/(.5*(Math.hypot(x,z)||1));
+  p.vx=x*scale;p.vz=z*scale;p.dash=p.slideTicks=Math.round(.5/tick);
+  p.cool=10/tick;p.flight=p.buffer=0;
+  return true;
+}
+export function repel(p:Player,d:{x:number,y:number,z:number}){
+  p.slideTicks=p.ride=p.dash=p.climb=p.flight=p.buffer=p.coyote=0;p.grip=false;
+  p.blast=24;p.bx=d.x*25;p.bz=d.z*25;p.by=d.y*25;
+}
 export function move(p:Player,input:Input,blocks=solids,launchPads=pads){
   const dt=tick;
+  if(p.slideTicks&&(!p.dash||!p.ground||input.jump))p.slideTicks=p.dash=0;
   const near=blocks.filter(b=>Math.abs(p.x-b.x)<b.w/2+1 && Math.abs(p.z-b.z)<b.d/2+1);
   p.cool=Math.max(0,p.cool-1);
   p.saddle=Math.max(0,p.saddle-1);
@@ -123,6 +136,10 @@ export function move(p:Player,input:Input,blocks=solids,launchPads=pads){
       p.vx+=(input.x*speed-p.vx)*k; p.vz+=(input.z*speed-p.vz)*k;
     }
   }
+  if(p.blast){
+    p.blast--;p.vx=p.bx;p.vz=p.bz;p.vy=p.by+gravity*dt;
+    if(p.by>0)p.ground=false;
+  }
   slide(p,'x',p.vx*dt,near); slide(p,'z',p.vz*dt,near);
   p.vy-=gravity*dt;
   if(p.dash && (--p.dash===0 || (!p.vx&&!p.vz))){p.dash=0;p.vx=p.vz=0}
@@ -142,6 +159,10 @@ export function move(p:Player,input:Input,blocks=solids,launchPads=pads){
     y=floor; p.vy=0; p.ground=true; p.flight=0;p.jumps=0;
   }
   p.y=y;
+  if(p.slideTicks)p.slideTicks=p.dash;
+  if(!p.blast&&(p.bx||p.bz||p.by)){
+    p.vx=p.vz=0;p.vy=Math.max(0,p.vy*.62);p.bx=p.by=p.bz=0;
+  }
   if(!p.ride&&p.ground && p.y===0){
     for(const pad of launchPads){
       if(Math.hypot(p.x-pad.x,p.z-pad.z)>1.25) continue;

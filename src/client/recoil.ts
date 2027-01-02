@@ -26,7 +26,12 @@ export function shotDirection(rotation:Quaternion,pellet?:{x:number,y:number}){
   return dir.applyQuaternion(rotation);
 }
 export function gunPulse(age:number){
+  // Local animation only. Settle before the next 100 ms firing interval.
+  const u=Math.min(1,Math.max(0,age)/.098);
+  const back=(.25+.75*Math.sin(Math.min(1,u/.16)*Math.PI/2))*Math.exp(-3*u)*(1-u);
+  const lift=u===1?0:Math.sin(Math.PI*u*2)*Math.exp(-2.2*u)*(1-u);
   return {
+    back,lift,
     bolt:Math.sin(Math.min(1,age/.084)*Math.PI),
     flash:Math.max(0,1-age/.032)**2
   };

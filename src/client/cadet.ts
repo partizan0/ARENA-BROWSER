@@ -2,8 +2,8 @@ import {Vector3 as V,Box3,Ray,Line3,Sphere} from 'three';
 import {trace,type hitZones} from './hitbox.ts';
 
 export const specs={rush:4,rushWait:12,speed:16,trail:6,cat:8,catWait:20,guard:4,guardWait:15,
-  fuse:3,radius:2.5,interval:.65,velocity:26};
-type Bomb={pos:V,dir:V,offset?:V,surface?:Box3,anchor?:V,stuck:boolean,last:number,end:number};
+  maxFlight:6,radius:2.5,interval:.65,velocity:26};
+type Bomb={pos:V,dir:V,last:number,end:number};
 export function suit(){
   return {rush:0,cat:0,guard:0,nextGuard:0,nextBomb:0,spent:false,path:[] as V[],bombs:[] as Bomb[]};
 }
@@ -31,7 +31,7 @@ export function protection(s:Suit,t:number,yaw:number,source:V,feet:V){
 export function launch(s:Suit,t:number,eye:V,dir:V){
   if(t>=s.cat||t<s.nextBomb||dir.lengthSq()<.001)return false;
   s.nextBomb=t+specs.interval;
-  s.bombs.push({pos:eye.clone(),dir:dir.clone().normalize(),stuck:false,last:t,end:t+specs.fuse});
+  s.bombs.push({pos:eye.clone(),dir:dir.clone().normalize(),last:t,end:t+specs.maxFlight});
   return true;
 }
 function blocked(from:V,to:V,walls:Box3[]){
@@ -60,30 +60,33 @@ export function trail(s:Suit,t:number,feet:V,target?:V,walls:Box3[]=[]){
 }
 export function stepBombs(s:Suit,t:number,walls:Box3[],target:V|undefined,
   pop:(pos:V,hit:boolean,source:V)=>void,zones?:ReturnType<typeof hitZones>){
-  const point=new V();
+  const point=new V(),bounds=new Box3(),padding=.07;
   for(let i=s.bombs.length-1;i>=0;i--){
     const b=s.bombs[i];
-    if(b.surface&&b.anchor)b.pos.copy(b.surface.min).add(b.anchor);
-    if(b.offset&&target)b.pos.copy(target).add(b.offset);
-    if(!b.stuck){
-      const ray=new Ray(b.pos,b.dir);
-      let travel=specs.velocity*(Math.min(t,b.end)-b.last);
-      for(const wall of walls)if(ray.intersectBox(wall,point)){
-        const dist=point.distanceTo(b.pos);
-        if(dist<=travel){travel=Math.max(0,dist-.025);b.stuck=true;b.surface=wall}
-      }
-      if(target){
-        const dist=zones?trace(ray,zones,.07).distance:
-          ray.intersectSphere(new Sphere(target,.73),point)?point.distanceTo(b.pos):Infinity;
-        if(dist<=travel){travel=dist;b.stuck=true;b.surface=undefined;b.offset=ray.at(dist,new V()).sub(target)}
-      }
-      b.pos.addScaledVector(b.dir,travel);b.last=t;
-      if(b.surface)b.anchor=b.pos.clone().sub(b.surface.min);
+    const ray=new Ray(b.pos,b.dir);
+    const travel=specs.velocity*Math.max(0,Math.min(t,b.end)-b.last);
+    // Sweep the whole segment to catch thin cover even on slow frames.
+    let surface=Infinity,enemy=Infinity;
+    for(const wall of walls){
+      bounds.copy(wall).expandByScalar(padding);
+      if(bounds.containsPoint(b.pos)){surface=0;break}
+      if(ray.intersectBox(bounds,point))surface=Math.min(surface,point.distanceTo(b.pos));
     }
-    if(t>=b.end){
-      const hit=!!target&&(!!b.offset||b.pos.distanceTo(target)<=specs.radius&&!blocked(b.pos,target,walls));
-      pop(b.pos,hit,b.offset&&target?target.clone().sub(b.dir):b.pos);
+    if(target){
+      if(zones)enemy=trace(ray,zones,padding).distance;
+      else{
+        const sphere=new Sphere(target,.73);
+        if(sphere.containsPoint(b.pos))enemy=0;
+        else if(ray.intersectSphere(sphere,point))enemy=point.distanceTo(b.pos);
+      }
+    }
+    const contact=Math.min(surface,enemy);
+    b.pos.addScaledVector(b.dir,Math.min(travel,contact));b.last=t;
+    if(contact<=travel){
+      const direct=enemy<surface;
+      const hit=!!target&&(direct||b.pos.distanceTo(target)<=specs.radius&&!blocked(b.pos,target,walls));
       s.bombs.splice(i,1);
-    }
+      pop(b.pos,hit,direct&&target?target.clone().sub(b.dir):b.pos);
+    }else if(t>=b.end)s.bombs.splice(i,1);
   }
 }

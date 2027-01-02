@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --import tsx test/pixels.mjs && node --import tsx test/lava.mjs && node --import tsx test/tide.mjs && node --import tsx test/salmon.mjs && node --import tsx test/network.mjs && node --import tsx test/feedback.mjs && node --import tsx test/cadet.mjs && node --import tsx test/hitbox.mjs && node test/map.mjs && node test/combat.mjs && node test/abilities.mjs && node test/tocon.mjs && node --import tsx test/rockets.mjs && node --import tsx test/online.mjs && node --import tsx test/lobby.mjs",
+    "test": "node --import tsx test/pixels.mjs && node --import tsx test/lava.mjs && node --import tsx test/tide.mjs && node --import tsx test/salmon.mjs && node --import tsx test/network.mjs && node --import tsx test/feedback.mjs && node --import tsx test/cadet.mjs && node --import tsx test/javi.mjs && node --import tsx test/mauri.mjs && node --import tsx test/hitbox.mjs && node test/map.mjs && node test/combat.mjs && node test/abilities.mjs && node test/tocon.mjs && node --import tsx test/rockets.mjs && node --import tsx test/online.mjs && node --import tsx test/lobby.mjs",
     "dev:client": "vite --host 0.0.0.0",
     "dev:server": "tsx src/server/index.ts",
     "build": "tsc --noEmit && vite build && npm run build:offline",

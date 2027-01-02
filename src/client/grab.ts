@@ -16,7 +16,7 @@ export function catches(ray:T.Ray,from:number,to:number,pos:T.Vector3,walls:T.Bo
   return !walls.some(b=>sight.intersectBox(b,hand)&&hand.distanceTo(ray.origin)<limit);
 }
 
-export function towTarget(pos:T.Vector3,goal:T.Vector3,dt:number,walls:T.Box3[],player:boolean){
+export function towTarget(pos:T.Vector3,goal:T.Vector3,dt:number,walls:T.Box3[],player:boolean,stop=1.5){
   const dir=new T.Vector3(),next=new T.Vector3();
   function blocked(){
     return walls.some(b=>{
@@ -28,7 +28,7 @@ export function towTarget(pos:T.Vector3,goal:T.Vector3,dt:number,walls:T.Box3[],
     });
   }
   for(let left=dt*reach.pull;left>0;){
-    const remaining=dir.subVectors(goal,pos).length()-1.5;
+    const remaining=dir.subVectors(goal,pos).length()-stop;
     if(remaining<=1e-5)return true;
     const step=Math.min(left,.075,remaining);
     left-=step;
@@ -41,5 +41,5 @@ export function towTarget(pos:T.Vector3,goal:T.Vector3,dt:number,walls:T.Box3[],
     }
     pos.copy(next);
   }
-  return pos.distanceTo(goal)<=1.50001;
+  return pos.distanceTo(goal)<=stop+.00001;
 }

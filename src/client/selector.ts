@@ -1,3 +1,5 @@
+import {magician} from './mauriView.ts';
+import {hippoModel} from './javiView.ts';
 import {inlay,pixels} from './pixels.ts';
 import {automaton} from './cadetView.ts';
 import * as T from 'three';
@@ -9,7 +11,7 @@ import type {Arena} from './arena.ts';
 
 const pi=Math.PI;
 type V=[number,number,number];
-export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:boolean,map:Arena)=>void){
+export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:boolean,map:Arena)=>void,onPick:(id:Character)=>void){
   const $=(id:string)=>document.getElementById(id)!;
   const stage=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.01,80);
   cam.position.z=16;
@@ -84,7 +86,7 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
   inlay(body,['1000001','1100011','1111111','1221221','1111111','0111110','0011100'],[pink,cyan],.066,-.69,-2.54,1.23);
   pixels(body,.041);
   const tabs=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-hero]'));
-  const old=elder(stage),robot=automaton(stage,true);
+  const mage=magician(stage),hip=hippoModel(stage),old=elder(stage),robot=automaton(stage,true);
   const arenas=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-map]'));
   let map:Arena='faro';
   for(const button of arenas)button.onclick=()=>{
@@ -94,7 +96,8 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
   };
   let chosen:Character='anarcogato',startTime=0;
   function pick(id:Character){
-    chosen=id;const hero=roster[id];
+    $('roster').classList.toggle('mauri',id==='mauri');
+    $('roster').classList.toggle('javi',id==='javi');chosen=id;const hero=roster[id];
     cat.visible=hero.powers;
     old.root.visible=id==='tocon';body.visible=!old.root.visible;
     $('roster').classList.toggle('elder',old.root.visible);
@@ -107,7 +110,10 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
     }));
     startTime=performance.now()*.001;
   }
-  tabs.forEach(tab=>tab.onclick=()=>pick(tab.dataset.hero as Character));
+  tabs.forEach(tab=>tab.onclick=()=>{
+    const hero=tab.dataset.hero as Character;
+    pick(hero);onPick(hero);
+  });
   pick(chosen);
   const training=$('training') as HTMLInputElement;
   $('start').onclick=()=>onStart(chosen,training.checked,map);
@@ -119,6 +125,16 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
     const cover=document.body.classList.contains('front');
     cat.visible=cover||chosen==='anarcogato';
     old.root.visible=cover||chosen==='tocon';body.visible=cat.visible;
+    mage.root.visible=!cover&&chosen==='mauri';
+    if(mage.root.visible){
+      mage.root.scale.setScalar(2.54);mage.root.position.set(cam.right*.424+1-shift,-2.36,0);
+      mage.root.rotation.y=-.21+.123*Math.sin(t);mage.update(t,0,0,false,0,10,0,false,false,false);
+    }
+    hip.root.visible=!cover&&chosen==='javi';
+    if(hip.root.visible){
+      hip.root.scale.setScalar(2.75);hip.root.position.set(cam.right*.43+1-shift,-2.39,0);
+      hip.root.rotation.y=-.29+.09*Math.sin(t);hip.update(t);
+    }
     robot.root.visible=cover||chosen==='cadete';
     if(robot.root.visible){
       robot.root.scale.setScalar(2.88);
@@ -147,5 +163,5 @@ export function selector(renderer:T.WebGLRenderer,onStart:(id:Character,drone:bo
     for(const eye of eyes)eye.scale.y=Math.min(1,.05+blink*18);
     renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(stage,cam);
   }
-  return {draw,select:pick};
+  return {draw,select:pick,shortcut:(i:number)=>tabs[i]?.click()};
 }

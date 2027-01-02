@@ -67,7 +67,16 @@ try{
   assert.deepEqual((await a.next('hp')).hp,[90,100]);
   now+=18000;
   const result=await b.next('result');
+  assert.equal(result.switchMs,7000);
   assert.equal(result.winner,1);assert.deepEqual(result.hp,[0,100]);
+  a.send('switchHero',{round:1,hero:'cadete'});
+  b.send('switchHero',{round:1,hero:'anarcogato'});
+  await new Promise(resolve=>setTimeout(resolve,60));
+  now+=7000;
+  const next=await a.next('round');
+  assert.deepEqual(next.heroes,['cadete','anarcogato']);
+  assert.equal(next.map,'caldera');assert.deepEqual(next.score,[0,1]);
+  assert.deepEqual((await b.next('round')).heroes,next.heroes);
   console.log('OK: lava, 20 s por zona, altura segura, daño y fin de ronda online.');
 }finally{
   Date.now=real;

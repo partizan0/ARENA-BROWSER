@@ -38,10 +38,16 @@
 @media(max-height:680px){#options section{padding:1em 1.5em;font-size:14px}#options input{margin:.25em 0 .6em}}
 #options output{color:#50ffde}
 #roster #back{width:auto;font-size:.58em;margin:0 0 0 1em}
-#clock,#summary{position:fixed;z-index:3;left:50%;transform:translateX(-50%);background:#101328eb;text-align:center;color:white;padding:.6em 1.2em;pointer-events:none;border-bottom:2px solid #51ffdf}
+#clock{position:fixed;z-index:3;left:50%;transform:translateX(-50%);background:#101328eb;text-align:center;color:white;padding:.6em 1.2em;pointer-events:none;border-bottom:2px solid #51ffdf}
 #clock{top:max(46px,8vh);padding:.32em 1.1em;white-space:nowrap;font:700 clamp(11px,1.55vh,18px) Arial,sans-serif;font-variant-numeric:tabular-nums;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,7px 100%)}
 #clock strong{font:900 1.55em/1.1 Consolas,monospace;letter-spacing:.04em;vertical-align:middle}
 #clock span{display:inline-block;min-width:9em;vertical-align:middle;color:#77ffea}
 #clock span:empty{display:none}
-#summary{top:40%;font:italic 900 3vw 'Arial Black',Arial}
+.switching #roster :is(.brand,.mapTitle,.mapTitle+nav),.switching #launch{display:none}
+#summary{display:flex;position:relative;align-items:center;gap:1em;background:#171932ed;padding:.5em 1.3em .6em .8em;border-left:4px solid #50ffdf;color:white;text-transform:uppercase}
+#switchSeconds{font:italic 900 2.35em/1 Arial;color:#ffda4a;font-variant-numeric:tabular-nums}
+#summary b{font:italic 900 1.14em Arial}
+#summary span{display:block;margin-top:.34em;color:#c4d8ee;font:700 .7em Arial;letter-spacing:.065em}
+#switchProgress{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#50ffdf;transform-origin:left}
+.switching .choice:after{content:'Se guarda tu última selección automáticamente';display:block;color:#c4d8ee;font-size:.78em;margin-top:1em}
 @media(max-width:800px){#front,#options section{width:min(88vw,420px)}#front{left:3vw;background:#0e1022ca}#front h1{font-size:9vw}}

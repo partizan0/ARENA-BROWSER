@@ -122,7 +122,7 @@ export function practice(scene:T.Scene, state:Combat, walls:T.Box3[]){
       }
     }
   }
-  function trace(ray:T.Ray,max:number,t:number,scoped=false){
+  function trace(ray:T.Ray,max:number,t:number,scoped=false,probe=false){
     if(!drone.visible || !state.rival)return max;
     target.center.copy(drone.position);
     crown.getWorldPosition(head.center);
@@ -130,9 +130,10 @@ export function practice(scene:T.Scene, state:Combat, walls:T.Box3[]){
     const headDist=ray.intersectSphere(head,point)?ray.origin.distanceTo(point):Infinity;
     const dist=Math.min(bodyDist,headDist);
     if(dist>=max)return max;
+    if(probe)return dist;
     const critical=headDist<bodyDist;
     if(critical)state.headUntil=t+.55;
-    connect(state,t,'shot',state.bow&&!critical?3:shotDamage(critical,state.cat&&scoped));hit=t+.08;
+    connect(state,t,'shot',(state.cards||state.banana||state.bow)&&!critical?3:shotDamage(critical,state.cat&&scoped));hit=t+.08;
     return dist;
   }
   function update(t:number,dt:number,eyePos:T.Vector3,active:boolean,guard=1){
@@ -175,6 +176,19 @@ export function practice(scene:T.Scene, state:Combat, walls:T.Box3[]){
   }
   return {shock(t:number,duration=3){dizzy=Math.max(dizzy,t+duration);attack=0},place,trace,update,slash,cast,ram,hand,position:drone.position,
     get active(){return drone.visible&&state.rival>0},
+    bind(t:number){
+      hover=drone.position.y;airborne=false;stunUntil=secondHit=attack=flash=0;
+      velocity.set(0,0,0);dizzy=t+.1;
+    },
+    beamPush(dir:T.Vector3){
+      const end=drone.position.clone();
+      for(let i=0;i<50;i++){
+        end.addScaledVector(dir,.1);
+        if(walls.some(w=>w.distanceToPoint(end)<.6))break;
+        drone.position.copy(end);
+      }
+      hover=drone.position.y;velocity.set(0,0,0);airborne=true;
+    },
     rocketHit(dir:T.Vector3,t:number){
       damage(state,'rival',launcher.damage);
       velocity.copy(impulse(dir));airborne=true;stunUntil=secondHit=attack=flash=0;

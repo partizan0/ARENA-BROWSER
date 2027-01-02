@@ -104,7 +104,8 @@ export function lobby(home:()=>void,resume:()=>void,clear:()=>void,event:(d:any)
     if(d.type==='result'){
       const diff=d.score[index]-d.score[1-index];
       if(d.final)return exit((diff===0?'Empate':diff>0?'Victoria':'Derrota')+' · '+d.score[index]+' – '+d.score[1-index]);
-      el('summary').hidden=false;el('summary').textContent=(d.winner<0?'Empate':d.winner===index?'Ronda ganada':'Ronda perdida')+' · '+d.score[index]+' – '+d.score[1-index];
+      options.hidden=true;
+      el('roundResult').textContent=(d.winner<0?'Empate':d.winner===index?'Ronda ganada':'Ronda perdida')+' · '+d.score[index]+' – '+d.score[1-index];
       el('clock').hidden=true;
     }
     event({...d,index});

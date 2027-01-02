@@ -137,9 +137,38 @@ export function weaponAudio(){
     if(!ctx)return;
     cue('hurt');
     sweep(0,.27,171,48,.54+Math.min(amount,10)*.039);
-    if(hero==='cadete'){layer(0,.26,3730,.94,9);sweep(.014,.149,1400,425,.32,'triangle')}
+    if(hero==='javi'){sweep(0,.28,230,76,.68,'triangle');layer(0,.18,340,.9)}
+    else if(hero==='cadete'){layer(0,.26,3730,.94,9);sweep(.014,.149,1400,425,.32,'triangle')}
     else if(hero==='tocon'){layer(.016,.31,328,1.23);layer(.05,.16,670,.84)}
     else {layer(.014,.168,1970,.82);layer(.035,.126,3920,.62,7)}
+  }
+  function magic(name:string){
+    if(!ctx)return;
+    if(name==='card'){layer(0,.085,5130,.95);sweep(0,.095,2100,260,.31,'triangle');layer(.014,.12,1310,.76)}
+    else if(name==='charge'){sweep(0,.57,290,1840,.42,'triangle');layer(.09,.38,4560,.9,7)}
+    else if(name==='explode'){layer(0,.29,372,1.65);layer(.015,.18,2890,1.24);sweep(0,.24,326,39,.81)}
+    else if(name==='shuffle'){for(let i=0;i<9;i++)layer(i*.026,.054,2200+260*i,.7,2)}
+    else if(name==='slide'){layer(0,.44,819,1.54);layer(.055,.33,4380,.54)}
+    else {sweep(0,.18,755,155,.41,'triangle');layer(0,.155,1356,.78);if(name==='bind')sweep(.062,.31,270,860,.42)}
+  }
+  function tropical(name:string){
+    if(!ctx)return;
+    switch(name){
+      case 'banana':
+        layer(0,.096,2140,1.15);sweep(0,.112,510,71,.69,'triangle');sweep(.013,.08,1110,390,.23);break;
+      case 'peel':
+        for(let i=0;i<5;i++)layer(i*.038,.085,2430-i*310,.81,3);
+        sweep(.12,.22,335,1150,.32,'triangle');layer(.45,.08,340,.85);break;
+      case 'burst':
+        layer(0,.23,940,1.66);sweep(0,.12,400,43,.8);
+        for(let i=0;i<8;i++)sweep(i*.027,.096,710+i*210,1780+i*170,.2,'triangle');break;
+      case 'ball':
+        sweep(0,.37,99,720,.5,'triangle');sweep(.08,.3,120,1300,.31);layer(0,.3,500,.93);break;
+      case 'bounce':
+        layer(0,.22,202,1.6);sweep(0,.25,217,42,.94);sweep(.045,.26,193,533,.39,'triangle');break;
+      case 'beam':
+        layer(0,.32,2840,.93);sweep(0,.34,1750,63,.32,'sawtooth');sweep(.011,.41,880,42,.55,'triangle');break;
+    }
   }
   function bow(){
     if(!ctx)return;
@@ -148,5 +177,5 @@ export function weaponAudio(){
     layer(.087,.17,3080,.21);layer(.235,.064,1070,.52,1.4);
     layer(.252,.042,3600,.38,2.2);
   }
-  return {get context(){return ctx},unlock,accent,damage,action,shot,rocket,spatial,cue,bow};
+  return {get context(){return ctx},unlock,magic,tropical,accent,damage,action,shot,rocket,spatial,cue,bow};
 }

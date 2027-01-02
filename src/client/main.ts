@@ -1,6 +1,12 @@
 import {abilityFX} from './abilityFX.ts';
 import {melee,inReach,salmonView} from './salmon.ts';
 import './feedback.css';
+import {ropeCooldown,magic,charge,castRope,pull,card,detonateCards,arm} from './mauri.ts';
+import {magicView,handView,type Trick} from './mauriView.ts';
+import {startSlide} from './motion.ts';
+import {ballCooldown,hippo,recharge,bounce,useHippo,checkMines,type EventJ} from './javi.ts';
+import {hippoView} from './javiView.ts';
+import {repel,bounceSpeed} from './motion.ts';
 import {suit,activate,launch,protection,trail,stepBombs,specs} from './cadet.ts';
 import {cadetView,cadetFX} from './cadetView.ts';
 import * as T from 'three';
@@ -28,7 +34,7 @@ import {practice} from './practice.ts';
 import './style.css';
 import './select.css';
 import {selector} from './selector.ts';
-import {claw,roster,reach,type Character} from './characters.ts';
+import {claw,roster,reach,switchMs,type Character} from './characters.ts';
 import {newSpray, punch, recover, dispersion, shotDirection} from './recoil.ts';
 
 const ui=(id:string)=>document.getElementById(id)!;
@@ -152,21 +158,43 @@ const feedback=ui('feedback');
 const spray=newSpray(),reticle=ui('reticle');
 const enemy=opponent();
 function localCue(name:Cue){
+  if(c.cards&&name==='dash')return;
   audio.cue(name);
   sparks.burst(name,camera.position,camera.getWorldDirection(new T.Vector3()));
 }
 function remoteCue(name:Cue){
+  if(rivalHero==='mauri'&&name==='dash')return;
+  if(rivalHero==='mauri'&&name==='reload'){audio.spatial(enemy.root.position,camera,()=>audio.magic('shuffle'));return}
   sparks.burst(name,enemy.root.position.clone().add(new T.Vector3(0,1,0)));
   audio.spatial(enemy.root.position,camera,()=>audio.cue(name),name==='step'?28:52);
 }
 let stunned=0,revision=0,dragging=false,hooked=false,nextPose=0;
 const onlineHand=new T.Vector3();
+let intermission:{start:number,duration:number,hero:Character}|undefined;
 const menu=selector(renderer,(id,practiceOn,map)=>{
+  if(intermission)return;
   audio.unlock();
   if(!front.choose(id,map))return;
   enter(id,practiceOn,map,0);capture();
+},hero=>{
+  if(!intermission)return;
+  intermission.hero=hero;
+  if(front.online)front.send('switchHero',{hero});
 });
+function beginSwitch(duration:number){
+  intermission={start:performance.now(),duration,hero:character};
+  choosing=true;roundEnd=Infinity;clear();silence();
+  document.body.classList.add('choosing','switching');
+  document.exitPointerLock();
+  ui('clock').hidden=true;ui('summary').hidden=false;
+  menu.select(character);
+}
+function endSwitch(){
+  intermission=undefined;ui('summary').hidden=true;
+  document.body.classList.remove('switching');
+}
 function enter(id:Character,practiceOn:boolean,map:Arena,side:number){
+  endSwitch();
   chooseArena(map);
   document.title=(map==='faro'?'Faro 07':'La Caldera')+' — Browser Arena';
   if(!levels.has(map))levels.set(map,setup(map));
@@ -181,6 +209,7 @@ function enter(id:Character,practiceOn:boolean,map:Arena,side:number){
   reset(side);
 }
 function home(){
+  endSwitch();
   silence();
   document.title='Browser Arena';
   choosing=true;clear();enemy.root.removeFromParent();document.exitPointerLock();
@@ -195,6 +224,10 @@ const front=lobby(home,capture,clear,d=>{
       arenaStart=haveClock?arenaStart+T.MathUtils.clamp(estimate-arenaStart,-.015,.015):estimate;
       haveClock=true;break;
     }
+    case 'magic':handleTrick(d,t,d.owner===d.index);break;
+    case 'ropeHint':if(!marked)tell('Apunta al suelo a menos de 32 m');break;
+    case 'hippo':hipEvent(d,t,d.owner===d.index);break;
+    case 'repel':repel(p,new T.Vector3().fromArray(d.dir));break;
     case 'suit':
       activate(remote,d.key,t);enemy.gesture(d.key,t);remoteCue(d.key);break;
     case 'particles':
@@ -241,7 +274,7 @@ const front=lobby(home,capture,clear,d=>{
       if(!locked)tell('Haz clic para controlar la cámara',4);
       break;
     }
-    case 'result':roundEnd=Infinity;clear();
+    case 'result':beginSwitch(d.switchMs);break;
     case 'hp':
       if(d.hp[d.index]<c.player)hurt(c.player-d.hp[d.index]);
       if(d.hp[1-d.index]<c.rival){
@@ -269,7 +302,8 @@ const front=lobby(home,capture,clear,d=>{
     case 'flash':
       enemy.shoot(t,d.weapon,d.dir,d.reload,d.empty);
       audio.spatial(enemy.root.position,camera,()=>{
-        if(d.weapon==='rocket')audio.rocket();
+        if(d.weapon==='banana')audio.tropical('banana');
+        else if(d.weapon==='rocket')audio.rocket();
         else if(d.weapon==='bow')audio.bow();
         else if(d.weapon==='bomb'){audio.cue('bomb');sparks.burst('bomb',enemy.root.position.clone().add(new T.Vector3(0,.45,0)))}
         else audio.shot(d.weapon==='sniper',d.weapon==='shotgun');
@@ -281,9 +315,10 @@ const front=lobby(home,capture,clear,d=>{
       enemy.forced(d.pos,t);enemy.root.position.copy(enemy.target);
       break;
     case 'drag':
-      if(!d.claw){enemy.grab(!d.done);if(!dragging)audio.cue('catch')}
+      if(!d.claw&&!d.rope){enemy.grab(!d.done);if(!dragging)audio.cue('catch')}
       if(!dragging){clear();tell('¡Atrapado!');targetDrone.cancelCast()}
-      dragging=!d.done;revision=d.revision;stunned=t+(d.claw?0:.4);
+      dragging=!d.done;revision=d.revision;stunned=t+(d.claw||d.rope?0:.4);
+      p.slideTicks=p.blast=p.bx=p.by=p.bz=0;
       [p.x,p.y,p.z]=d.pos;
       p.vx=p.vy=p.vz=p.ride=p.dash=p.climb=p.flight=p.buffer=p.boost=p.stepOffset=p.coyote=0;
       p.ground=p.grip=false;
@@ -314,7 +349,113 @@ function swipe(index:number){
   mark.onanimationend=()=>mark.remove();
 }
 function armorNotice(){audio.cue('pickup');tell('Armadura · −10 % de daño',1.4)}
+const hip=hippo(),tropical=hippoView(renderer);
+function hipEvent(e:EventJ,t:number,mine=true){
+  if(e.act==='end'){
+    if(mine)hip.left=0;else enemy.hippo(e,t);
+    return;
+  }
+  if(!mine)enemy.hippo(e,t);
+  if(mine){
+    if(e.act==='ball'){
+      hip.left=5;hip.until=t+10;hip.ball=t+ballCooldown;
+      controls.cancel();p.ground=false;p.buffer=p.coyote=p.flight=0;p.vy=bounceSpeed;
+    }
+    if(e.act==='peel')hip.peel=t+20;
+    if(e.act==='beam'){
+      if(front.online){recharge(hip,t);hip.fire=t+.38;if(!--hip.charges)hip.next=t+30}
+      const back=new T.Vector3().fromArray(e.dir!).negate();
+      repel(p,back);
+    }
+    if(e.act!=='burst')motionPulse(e.act==='beam'?'#22ffe487':'#ffca325e',240);
+  }
+  tropical.event(scene,t,e,mine,hitBoxes,camera);
+  audio.spatial(new T.Vector3().fromArray(e.pos),camera,()=>audio.tropical(e.act),95);
+}
+function ability(act:'beam'|'peel'|'ball'){
+  const t=performance.now()*.001;
+  recharge(hip,t);
+  if(hip.left||p.blast||t-swingAt<melee.duration)return;
+  const ready=act==='beam'?(hip.charges?hip.fire:hip.next):act==='ball'?hip.ball:hip.peel;
+  if(t<ready)return tell('Recarga · '+Math.ceil(ready-t)+' s');
+  const dir=camera.getWorldDirection(new T.Vector3());
+  if(front.online){front.send('hippo',{act,dir:dir.toArray(),view:enemy.view});return}
+  const target=targetDrone.position,eye=new T.Vector3(p.x,p.y+1.62,p.z);
+  const point=targetDrone.active&&new T.Ray(eye,dir).intersectSphere(new T.Sphere(target,.68),new T.Vector3());
+  const event=useHippo(hip,t,act,new T.Vector3(p.x,p.y,p.z),hitBoxes,dir,point?point.distanceTo(eye):Infinity);
+  if(!event)return;
+  hipEvent(event,t);
+  if('hit' in event&&event.hit){connect(c,t,'skill',7);targetDrone.beamPush(dir)}
+}
+const tricks=magicView(),drawHand=handView(renderer),deckState=magic();
+let rivalCards=0,marked=false;
+function handleTrick(e:Trick,t:number,mine=true){
+  const target=front.online?enemy.root.position:targetDrone.position;
+  const start=mine?new T.Vector3(.23,-.14,-.62).applyQuaternion(camera.quaternion).add(camera.position):
+    target.clone().add(new T.Vector3(0,1.18,0));
+  if(e.act==='card'){
+    if(mine)deckState.charged=e.left!;
+    else {
+      rivalCards=e.left!;
+      const dir=new T.Vector3().fromArray(e.end!).sub(new T.Vector3().fromArray(e.pos!)).normalize();
+      enemy.shoot(t,'card',dir.toArray(),!!e.reload,false);
+    }
+  }
+  if(e.act==='charge'){
+    if(mine){
+      deckState.charged=7;deckState.ready=t+30;motionPulse('#2cffee85',300);tell('7 cartas cargadas');
+    }else rivalCards=7;
+  }
+  if(mine&&e.act==='anchor'){marked=true;tell('Ancla lista · Apunta al rival y pulsa clic derecho',1.8)}
+  if(mine&&['miss','release','bind'].includes(e.act)){
+    marked=false;
+    if(e.act!=='release')deckState.ropeReady=t+ropeCooldown;
+    if(e.act!=='release')tell(e.act==='bind'?'¡Rival atado!':'Lazo fallido');
+  }
+  if(e.act!=='release'&&!(mine&&e.act==='card')){
+    const sound=e.act==='explode'?new T.Vector3().fromArray(e.pos!):start;
+    audio.spatial(sound,camera,()=>audio.magic(e.act),98);
+  }
+  tricks.event(scene,e,t,mine,start,mine?target:new T.Vector3(p.x,p.y,p.z),hitBoxes);
+}
+function castMagic(act:'charge'|'rope'){
+  const t=performance.now()*.001;
+  if(t-swingAt<melee.duration)return;
+  if(act==='rope'&&t<deckState.ropeReady)return tell('Lazo · '+Math.ceil(deckState.ropeReady-t)+' s');
+  if(act==='charge'){
+    if(deckState.charged)return tell('Cartas cargadas · '+deckState.charged);
+    if(t<deckState.ready)return tell('Q · '+Math.ceil(deckState.ready-t)+' s');
+  }
+  const dir=camera.getWorldDirection(new T.Vector3());
+  if(front.online){front.send('magic',{act,dir:dir.toArray(),view:enemy.view});return}
+  if(act==='rope'&&t<deckState.ropeReady)return tell('Lazo · '+Math.ceil(deckState.ropeReady-t)+' s');
+  if(act==='charge'){
+    if(charge(deckState,t))handleTrick({act},t);
+    return;
+  }
+  const ray=new T.Ray(camera.position,dir);
+  const d=targetDrone.trace(ray,Infinity,t,false,true);
+  const e=castRope(deckState,t,ray,hitBoxes,d);
+  if(e)handleTrick(e,t);
+  else if(!deckState.anchor)tell('Apunta al suelo a menos de 32 m');
+}
+function updateMagic(t:number,dt:number,feet:T.Vector3,dummy?:T.Vector3){
+  if(!front.online&&c.cards){
+    if(deckState.bound){
+      const done=pull(deckState,t,hitBoxes,targetDrone.position,false);
+      targetDrone.bind(t);
+      if(done)handleTrick({act:'release'},t);
+    }
+    detonateCards(deckState,t,hitBoxes,targetDrone.position,dummy,(id,pos,hit)=>{
+      handleTrick({act:'explode',pos:pos.toArray(),id},t);
+      if(hit)damage(c,'rival',5,false);
+    });
+  }
+  tricks.update(t,dt,hitBoxes,feet,front.online?enemy.root.position:targetDrone.position);
+}
 function reset(side:number){
+  Object.assign(deckState,magic());tricks.reset();rivalCards=0;marked=false;
+  Object.assign(hip,hippo());tropical.reset();
   lavaDamage=exposure();
   Object.assign(local,suit());Object.assign(remote,suit());positions[0]=[];positions[1]=[];
   lastHead=-10;tierUntil=0;levelsHeard.fill(0);expires.fill(0);
@@ -327,7 +468,7 @@ function reset(side:number){
   Object.assign(p,createPlayer(),spawns[side]);
   yaw=-1.04+side*Math.PI;
   pitch=-.22;
-  Object.assign(c,loadout(character==='tocon',character==='anarcogato'));
+  Object.assign(c,loadout(character==='tocon',character==='anarcogato',character==='javi',character==='mauri'));
   hookTime=-100;barrel=0;
   reticle.classList.toggle('triple',c.triple);
   Object.assign(spray,newSpray());
@@ -375,6 +516,10 @@ function keyCode(e:KeyboardEvent){
 }
 window.addEventListener('keydown',e=>{
   const code=keyCode(e);
+  if(intermission){
+    if(!e.repeat&&/^(Digit|Numpad)[12345]$/.test(code))menu.shortcut(Number(code.slice(-1))-1);
+    return;
+  }
   if(front.paused){if(code==='Escape'&&!e.repeat&&!front.playing)ui('resume').click();return}
   if(code==='Escape'){
     if(!choosing)front.settings();
@@ -393,9 +538,21 @@ window.addEventListener('keydown',e=>{
   if(code==='Space')e.preventDefault();
   if(e.repeat)return;
   keys.add(code);
+  if(hip.left)return;
+  if(c.cards&&locked&&code==='KeyQ'){castMagic('charge');return}
+  if(c.banana&&locked&&code==='KeyQ'){ability('beam');return}
   if(code==='KeyF'&&locked){fishStrike(performance.now()*.001);return}
   if(code==='Space')jump=true;
   if(code==='ShiftLeft'||code==='ShiftRight'){
+    if(c.cards){
+      if(!locked)return;
+      if(p.cool)return tell('Deslizamiento · '+Math.ceil(p.cool*tick)+' s');
+      const a=held('KeyD')-held('KeyA'),f=held('KeyW')-held('KeyS')||(!a?1:0);
+      if(!startSlide(p,a*Math.cos(yaw)-f*Math.sin(yaw),-a*Math.sin(yaw)-f*Math.cos(yaw)))tell('Deslízate en el suelo');
+      else {audio.magic('slide');front.send('magic',{act:'slide'})}
+      return;
+    }
+    if(c.banana){if(locked)ability('ball');return}
     if(c.bow){if(locked)useSuit('rush');return}
     if(c.triple){
       if(p.ride){p.ride=0;front.send('stop')}
@@ -451,6 +608,9 @@ renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('mousedown',e=>{
   if(choosing||front.paused||roundEnd||dragging||performance.now()*.001<stunned)return;
   if(!locked){if(e.button===0)capture();return}
+  if(hip.left)return;
+  if(c.cards&&e.button===2){castMagic('rope');return}
+  if(c.banana&&e.button===2){ability('peel');return}
   if(c.bow&&e.button===2){useSuit('guard');return}
   if(c.triple&&e.button===2&&!roundEnd){
     if(!p.cool)stepKey=true;
@@ -468,7 +628,7 @@ renderer.domElement.addEventListener('mousedown',e=>{
     }else flying.push({id,r:rocket(camera.position,dir)});
     launched(t,rockets-1);return;
   }
-  if(e.button===0){controls.leftDown();if(c.bow||c.triple||rockets)controls.leftUp()}
+  if(e.button===0){controls.leftDown();if(c.cards||c.bow||c.triple||rockets)controls.leftUp()}
   if(e.button===2&&!rockets)controls.rightDown(performance.now()*.001);
 });
 window.addEventListener('mouseup',e=>{
@@ -496,7 +656,7 @@ function explode(id:number,pos:T.Vector3,dir:T.Vector3,t:number,hit:boolean,floo
 function fire(t:number,scoped:boolean){
   directions.length=0;
   shot=t;heavy=scoped;
-  if(c.bow)audio.bow();else audio.shot(scoped,c.triple);
+  if(c.cards)audio.magic('card');else if(c.banana)audio.tropical('banana');else if(c.bow)audio.bow();else audio.shot(scoped,c.triple);
   if(c.triple){
     barrel=2-c.ammo;
     for(const pellet of pelletPattern(Math.random()*Math.PI))traceShot(t,pellet,false);
@@ -516,6 +676,14 @@ function traceShot(t:number,offset:{x:number,y:number}|undefined,scoped:boolean)
     if(d<distance){distance=d;wall=box}
   }
   const result=targetDrone.trace(ray,distance,t,scoped);
+  if(c.cards){
+    if(!front.online){
+      const energized=card(deckState),end=ray.at(result,new T.Vector3()),surface=result<distance||!wall?-1:hitBoxes.indexOf(wall);
+      const id=energized&&result<110?arm(deckState,t,ray,end,hitBoxes,surface,targetDrone.position):0;
+      handleTrick({act:'card',end:end.toArray(),id,wall:surface,energized,left:deckState.charged},t);
+    }
+    return;
+  }
   if(result<distance){
     hits.hit(t,ray.at(result,point),dir.clone().negate(),true,scoped,true);
   }else if(wall){
@@ -545,9 +713,29 @@ function frame(now:number){
   const dt=Math.min((now-last)*.001,.1);
   if(front.paused&&!front.online&&!choosing){arenaStart+=(now-last)*.001;silence()}
   last=now;
+  if(intermission){
+    const {start,duration,hero}=intermission;
+    const remaining=T.MathUtils.clamp(start+duration-now,0,duration);
+    ui('switchSeconds').textContent=String(Math.ceil(remaining/1000));
+    ui('switchProgress').style.transform='scaleX('+remaining/duration+')';
+    if(!front.online&&remaining===0){
+      arenaStart+=(now-start)*.001;
+      character=hero;choosing=false;endSwitch();
+      document.body.classList.remove('choosing');ui('clock').hidden=false;
+      renderer.setClearColor(0x000000,1);renderer.shadowMap.needsUpdate=true;
+      reset(spawnSide);tell('Haz clic para controlar la cámara',4);
+    }
+  }
   if(choosing){menu.draw(now*.001);requestAnimationFrame(frame);return}
   if(front.paused&&!front.online){
     roundStart+=dt;
+    if(deckState.ready)deckState.ready+=dt;
+    if(deckState.ropeReady)deckState.ropeReady+=dt;
+    if(deckState.hold)deckState.hold+=dt;
+    if(deckState.bound)deckState.last+=dt;
+    for(const f of deckState.fuses)f.at+=dt;
+    for(const k of ['next','fire','peel','ball','until'] as const)if(hip[k])hip[k]+=dt;
+    for(const m of hip.mines)m.land+=dt;
     if(c.bow){
       for(const key of ['rush','cat','nextGuard','nextBomb'] as const)if(local[key])local[key]+=dt;
       for(const b of local.bombs){b.end+=dt;b.last+=dt}
@@ -586,8 +774,9 @@ function frame(now:number){
   const feet=new T.Vector3(p.x,p.y,p.z);
   const previousWait=p.wait;
   if(front.online){
-    enemy.update(t,dt,viewer.set(p.x,p.y+1,p.z),remoteCue);
+    enemy.update(t,dt,viewer.set(p.x,p.y+1,p.z),remoteCue,rivalCards>0);
   }
+  if(hip.left&&t>=hip.until)hip.left=0;
   while(elapsed>=tick){
     stage.update(Math.max(0,arenaTime-elapsed+tick),dragging?undefined:p);
     for(const l of arsenal.tracks)l.move(time-elapsed+tick,dragging?undefined:p);
@@ -596,8 +785,15 @@ function frame(now:number){
     const a=held('KeyD')-held('KeyA'),f=held('KeyW')-held('KeyS')||(!a&&(dash||stepKey||flying)?1:0);
     const len=Math.hypot(a,f)||1;
     Object.assign(previous,p);
-    move(p,{x:(a*Math.cos(yaw)-f*Math.sin(yaw))/len,z:(-a*Math.sin(yaw)-f*Math.cos(yaw))/len,jump,dash,rush:t<local.rush,acrobatic:roster[character].doubleJump,climb,
-      vertical:flying?held('Space'):held('KeyW')-held('KeyS'),mount:mountKey,dodge:stepKey,pitch},blocks);
+    move(p,{x:(a*Math.cos(yaw)-f*Math.sin(yaw))/len,z:(-a*Math.sin(yaw)-f*Math.cos(yaw))/len,jump,dash,rush:!!hip.left||t<local.rush,acrobatic:roster[character].doubleJump,climb,
+      vertical:flying?held('Space'):held('KeyW')-held('KeyS'),mount:mountKey,dodge:stepKey,pitch},blocks,hip.left?[]:undefined);
+    if(hip.left&&p.ground){
+      const pos=new T.Vector3(p.x,p.y,p.z);
+      const e=bounce(hip,pos,targetDrone.active?targetDrone.position:undefined,hitBoxes);
+      if(front.online)front.send('bounce',{pos:e.pos});
+      else {hipEvent(e,t);if(e.hit)connect(c,t,'skill',5)}
+      if(hip.left){p.vy=bounceSpeed;p.ground=false;p.coyote=p.buffer=0}
+    }
     gait.tick(p,previous,tick);
     if(stepKey){refill(c);localCue('dodge');front.send('step')}
     if(mountKey)front.send('ride');
@@ -611,9 +807,14 @@ function frame(now:number){
   const v=Math.hypot(p.vx,p.vz);
   feet.set(p.x,p.y,p.z);
   const dummy=!front.online&&targetDrone.active?targetDrone.position:undefined;
+  updateMagic(t,dt,feet,dummy);
   if(trail(local,t,feet,dummy,hitBoxes)&&!roundEnd){
     connect(c,t,'skill',3);targetDrone.shock(t);localCue('shock');tell('Aturdido · 3 s');
   }
+  if(!front.online&&hip.mines.length)checkMines(hip,t,hitBoxes,dummy?.clone().add(new T.Vector3(0,-.64,0)),(e,hit)=>{
+    hipEvent(e,t);if(hit)connect(c,t,'skill',7);
+  });
+  tropical.update(t,dt,hitBoxes);
   trail(remote,t,enemy.root.position);
   if(!front.online&&!roundEnd)stepBombs(local,t,hitBoxes,dummy,(pos,hit)=>{
     detonate(pos,t);if(hit)connect(c,t,'skill',6);
@@ -645,14 +846,19 @@ function frame(now:number){
   if(previousWait>0&&!p.wait)tell('Trepa lista');
   const age=t-clawStart;
   const swinging=t-swingAt<melee.duration;
-  const busy=swinging||age<claw.launch || p.grip || targetDrone.extending||t<stunned||hooked||dragging||front.paused;
+  const busy=!!hip.left||swinging||age<claw.launch || p.grip || targetDrone.extending||t<stunned||hooked||dragging||front.paused;
   document.body.classList.toggle('climbing',p.climb>0);
   const hint=t<noticeUntil;
   if(!hint)feedback.textContent=p.ride?'Vuelo · '+Math.ceil(p.ride*tick)+' s':p.climb?'Trepa  ·  '+Math.ceil(p.climb*tick)+' s':'';
+  if(c.cards&&!hint)feedback.textContent=[marked?'Ancla lista':'',deckState.charged?'Q · '+deckState.charged+'/7':''].filter(Boolean).join(' · ');
+  if(c.banana){
+    recharge(hip,t);
+    if(!hint)feedback.textContent=hip.left?'Balón · '+hip.left+' rebotes':'Q · '+(hip.charges?hip.charges+'/3':Math.ceil(hip.next-t)+' s');
+  }
   if(c.bow&&!hint)feedback.textContent=([['Escudo',local.guard],['Gata',local.cat],['Estela',local.rush]] as const)
     .filter(([,end])=>t<end).map(([name,end])=>name+' '+Math.ceil(end-t)+' s').join(' · ');
   if(c.cat)model.abilityPose(t,dt,age,p.grip);
-  camera.position.set(p.x,p.y+(small?.44:1.62)+T.MathUtils.clamp(p.stepOffset,-.32,.14),p.z);
+  camera.position.set(p.x,p.y+(small?.44:hip.left?.64:p.slideTicks?1.04:1.62)+T.MathUtils.clamp(p.stepOffset,-.32,.14),p.z);
   recover(spray,t,dt);
   camera.rotation.set(T.MathUtils.clamp(pitch+spray.rise,-1.55,1.55),yaw+spray.side,0);
   if(busy||(!small&&!rockets&&c.ready)||roundEnd)controls.cancel();
@@ -673,7 +879,7 @@ function frame(now:number){
     }
     localCue('claw');swipe(phase++);
   }
-  const spread=dispersion(c.cat,v,p.ground);
+  const spread=dispersion(c.cards||c.cat||c.banana,v,p.ground);
   const pull=controls.poll(aim);
   if(small){
     updateCombat(c,t,false);
@@ -729,13 +935,14 @@ function frame(now:number){
   }
   oldHealth=c.player;oldRival=c.rival;
   if(!front.online&&(!c.player || !c.rival)){
-    if(!roundEnd)roundEnd=t+2;
-    if(t>=roundEnd)reset(spawnSide);
+    ui('roundResult').textContent=c.player===c.rival?'Empate':c.player?'Ronda ganada':'Ronda perdida';
+    beginSwitch(switchMs);
+    requestAnimationFrame(frame);return;
   }
   const ageShot=t-shot;
   const progress=c.ready?T.MathUtils.clamp(1-(c.ready-t)/reloadTime,0,1):0;
   const reloadPhase=Number(progress>.19)+Number(progress>.63)+Number(progress>.81);
-  if(reloadPhase>reloadStage)audio.cue('reload');
+  if(reloadPhase>reloadStage){if(c.cards)audio.magic('shuffle');else audio.cue('reload')}
   reloadStage=reloadPhase;
   if(c.cat)model.pose(t,dt,zoom,v,p.vy,ageShot,progress,turnX,turnY,heavy);
   const gap=4+Math.min(20,spread*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)));
@@ -743,9 +950,12 @@ function frame(now:number){
   drawHUD();
   animate(arenaTime);
   renderer.clear();renderer.render(scene,camera);
-  if(swinging)drawSalmon(t-swingAt,camera.aspect);
+  if(hip.left)tropical.draw(t,camera.aspect,ageShot,progress,v,true);
+  else if(swinging)drawSalmon(t-swingAt,camera.aspect);
   else if(!small&&(rockets||t-rocketShot<.23)&&age>=claw.launch&&!p.grip&&!hooked&&!targetDrone.extending)
     drawLauncher(t,t-rocketShot,rockets,v,camera.aspect);
+  else if(c.cards)drawHand(t,camera.aspect,ageShot,progress,deckState.charged>0,v,!!p.slideTicks);
+  else if(c.banana)tropical.draw(t,camera.aspect,ageShot,progress,v,false);
   else if(c.triple)elder.draw(t,ageShot,progress,v,!!p.ride,!!p.dash,camera,hooked?onlineHand.copy(enemy.target).setY(enemy.target.y+1):targetDrone.extending?targetDrone.hand:null,hooked||targetDrone.pulling,barrel,c.ammo,dt,turnX,turnY,p.vy);
   else if(c.cat&&zoom<.67)model.render();
   if(c.bow&&!swinging)drawCadet(t,camera.aspect,ageShot,progress,Math.min(1,v/10),small,guard,!!rockets||t-rocketShot<.23,dt,turnX,turnY,p.vy);

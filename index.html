@@ -64,10 +64,14 @@
     <strong id="elapsedTime" role="timer" aria-label="Tiempo transcurrido">00:00</strong>
     <span id="remainingTime"></span>
   </div>
-  <div id="summary" hidden></div>
   <section id="roster" aria-label="Elige tu personaje">
     <div class="poster"><div></div></div>
     <div class="menu">
+      <div id="summary" hidden>
+        <strong id="switchSeconds" role="timer">7</strong>
+        <div><b id="roundResult"></b><span>Próxima ronda · Elige con clic o 1, 2, 3, 4, 5</span></div>
+        <i id="switchProgress"></i>
+      </div>
       <div class="brand"><i></i> BROWSER <span>ARENA</span><button id="back">‹ Inicio</button></div>
       <div class="pick">
         <div id="role"></div>
@@ -88,6 +92,14 @@
           <button data-hero="cadete">
             <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><defs><g id="face2"><path fill="#17112c" d="M2 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM3 11h1v1h-1zM6 11h1v1h-1zM4 12h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM5 14h1v1h-1zM4 15h1v1h-1zM7 15h1v1h-1z"/><path fill="#7d41b9" d="M4 2h1v1h-1zM2 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM4 11h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1z"/><path fill="#ffb757" d="M6 1h1v1h-1zM5 2h1v1h-1zM2 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM6 13h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1z"/><path fill="#4bfce8" d="M2 1h1v1h-1zM5 1h1v1h-1zM5 3h1v1h-1zM1 5h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1z"/><path fill="#e3ecff" d="M5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM4 10h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1z"/></g></defs><use href="#face2"/><use href="#face2" transform="translate(16 0) scale(-1 1)"/></svg>
             Cadete
+          </button>
+          <button data-hero="javi">
+            <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#34224e" d="M0 1h4v2h8V1h4v5h-2v3h2v5h-3v2H3v-2H0V9h2V6H0z"/><path fill="#ad8ae7" d="M1 2h2v2h10V2h2v3h-2v6H3V5H1z"/><path fill="#ff567e" d="M2 4h12v2H2z"/><path fill="#ffe566" d="M7 3h2v3H7z"/><path fill="#24163b" d="M4 6h2v3H4zm6 0h2v3h-2z"/><path fill="#f2a7c2" d="M1 10h2V9h10v1h2v3H1z"/><path fill="#542949" d="M4 10h2v2H4zm6 0h2v2h-2z"/><path fill="white" d="M3 13h2v2H3zm8 0h2v2h-2z"/></svg>
+            Javi
+          </button>
+          <button data-hero="mauri">
+            <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#231631" d="M3 0h10v6h3v2h-2v5h-3v2H5v-2H2V8H0V6h3z"/><path fill="#9244ea" d="M4 1h8v5H4zM1 6h14v1H1zM2 13h3v2H2zm9 0h3v2h-3z"/><path fill="#ffbb3a" d="M3 4h10v2H3zM7 13h2v2H7z"/><path fill="#fff4e0" d="M9 1h2v4H9zM3 8h2v4H3zm8 0h2v4h-2z"/><path fill="#34fff5" d="M5 9h2v1H5zm4 0h2v1H9z"/><path fill="#fc2963" d="M9 2h2v1H9zM6 12h4v1H6z"/></svg>
+            Mauri
           </button>
         </nav>
         <h2 class="mapTitle">Elige la arena</h2>

@@ -40,6 +40,10 @@ body.choosing{background:#0e101f}
 nav{display:flex;gap:.68em}
 #roster button{cursor:pointer;border:0;font-weight:800}
 #roster nav button{font-size:.76em;color:white;background:#23293b;display:flex;align-items:center;gap:.69em;padding:.68em 1.33em .68em .92em;border:2px solid #454b63;letter-spacing:.036em;transform:skew(-6deg)}
+#roster nav button[data-hero]{padding:.62em .55em;gap:.4em;font-size:.71em}
+#roster.mauri{--hot:#ac49ff;--pop:#62f8fa}
+#roster.javi{--hot:#f04474;--pop:#ffdc41}
+@media(max-aspect-ratio:6/5){nav:has([data-hero]){display:grid;grid-template-columns:1fr 1fr}}
 nav svg{width:2.55em;height:2.55em;transform:skew(6deg);filter:drop-shadow(0 2px 0 #060a1b80)}
 #roster nav button[aria-pressed=true]{background:var(--pop);color:#10152a;border-color:var(--pop)}
 #roster nav button:hover{border-color:white}
