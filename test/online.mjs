@@ -108,6 +108,9 @@ try{
       const result=await a.next('hp');
       assert.deepEqual(result.hp,[100,91.9]);
       assert.deepEqual(result.armor,[0,9]);
+      b.send('fire',{round:i,dirs:[[1,-.25,0]],scoped:true});
+      assert.equal((await a.next('flash')).weapon,'sniper');
+      assert.deepEqual((await a.next('hp')).hp,[95,91.9]);
     }
     const r=await a.next('result');
     assert.deepEqual(r,await b.next('result'));

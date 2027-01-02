@@ -86,9 +86,9 @@ Cadete tiene un salto. Anarcogato añade estas habilidades.
 - **C · Trepa**. Durante 5 s, avanza hacia una pared sólida con W para subir. Usa S para bajar, A y D para desplazarte a los lados y espacio para despegarte. Puedes detenerte en la pared. La recarga de 30 s empieza al activar la habilidad. El límite exterior invisible no se puede escalar.
 - **Q · Doble zarpazo**. Mira al dron a menos de 5 m. Dos golpes separados por 0,24 s infligen 10 puntos cada uno si conectan. El objetivo queda aturdido hasta el lanzamiento a los 0,64 s del inicio. El impulso lo aleja de ti y respeta los obstáculos. La recarga es de 35 s.
 
-**AK-47 automático.** Mantén el clic izquierdo para disparar a 10 tiros por segundo. La retícula verde se abre al moverte, saltar o disparar en ráfaga. El primer tiro en reposo es preciso. El retroceso se recupera por completo tras 0,46 s de pausa.
+**AK-47 automático.** Mantén el clic izquierdo para disparar a 10 tiros por segundo. Las balas van al centro de la mira, sin dispersión ni retroceso, incluso al saltar o moverte.
 
-**Francotirador.** Un toque derecho activa o desactiva la mira 4×. Si mantienes pulsado el botón derecho, se cierra al soltarlo. La cruz graduada sustituye a la mira verde. Cada clic izquierdo dispara un tiro centrado de 1 de daño al cuerpo o 5 a la cabeza y consume 5 balas. Anarcogato tiene cuatro intentos por cargador. La mira muestra los intentos disponibles y el cuarto tiro activa la recarga automática. Hay 0,95 s de espera tras el disparo. Si quedan menos de 5 balas, al intentar disparar se inicia la recarga y tendrás que volver a apuntar.
+**Francotirador.** Un toque derecho activa o desactiva la mira 4×. Si mantienes pulsado el botón derecho, se cierra al soltarlo. La cruz graduada sustituye a la mira verde. Cada clic izquierdo dispara un tiro centrado de 5 de daño al cuerpo o 7 a la cabeza y consume 5 balas. Anarcogato tiene cuatro intentos por cargador. La mira muestra los intentos disponibles y el cuarto tiro activa la recarga automática. Hay 0,95 s de espera tras el disparo. Si quedan menos de 5 balas, al intentar disparar se inicia la recarga y tendrás que volver a apuntar.
 
 **Recarga.** Pulsa R o vacía el cargador. Cada cargador tiene 30 balas y la reserva de cargadores es ilimitada. La recarga tarda 2,05 s y cierra la mira.
 

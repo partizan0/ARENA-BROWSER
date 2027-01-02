@@ -343,13 +343,10 @@ export function createViewModel(renderer:T.WebGLRenderer){
   const clamp=T.MathUtils.clamp;
   const grip=new T.Vector3(-.265,-.326,-1.43),hand=new T.Vector3(),anchor=new T.Vector3();
   function pose(t:number,dt:number,aim:number,speed:number,vertical:number,age:number,progress:number,
-    heat:number,dx:number,dy:number,heavy:boolean){
+    dx:number,dy:number,heavy:boolean){
     cam.aspect=window.innerWidth/window.innerHeight;
     cam.fov=52+Math.max(0,1.24-cam.aspect)*25;cam.updateProjectionMatrix();
-    const pulse=gunPulse(age),strength=heavy?1.25:1;
-    const recoil=pulse.back*strength;
-    const twist=Math.sin((t-age)*119)*recoil;
-    const kick=(.066*pulse.lift+.033*heat+.009*recoil)*strength;
+    const pulse=gunPulse(age);
     const walk=(1-aim)*Math.min(1,speed/11);
     swing=lerp(swing,walk,10,dt);
     stride+=dt*(6+speed*.63);
@@ -367,15 +364,15 @@ export function createViewModel(renderer:T.WebGLRenderer){
     const rack=ease(.738,.818)-ease(.818,.875);
     const settle=ease(.857,.932)-ease(.932,1);
     const hip=1-aim;
-    rig.position.set(hip*(1.51+.051*swing*Math.sin(stride)-lagX*.56)-.72*raise+.057*recoil+.022*twist,
+    rig.position.set(hip*(1.51+.051*swing*Math.sin(stride)-lagX*.56)-.72*raise,
       -.72-hip*.59+hip*(.011*Math.sin(t*1.82)+.032*swing*Math.sin(2*stride)+lift+lagY*.52)
-        +.925*raise+.064*lock+.055*recoil+.084*heat-.09*settle,
-      -5.32+.61*aim+.346*recoil+.12*heat+.16*raise-.095*lock);
+        +.925*raise+.064*lock-.09*settle,
+      -5.32+.61*aim+.16*raise-.095*lock);
     rig.rotation.order='YXZ';
     rig.position.y-=3.95*lower;
-    rig.rotation.set(-.046*hip+kick+.555*raise+.031*lock-.02*settle+.24*lagY,
-      .074*hip+.435*raise-.06*away+.012*twist+.24*lagX,
-      -.035*hip-.4*raise+.12*away+.016*swing*Math.cos(stride)-.035*recoil+.013*twist-lagX*.26);
+    rig.rotation.set(-.046*hip+.555*raise+.031*lock-.02*settle+.24*lagY,
+      .074*hip+.435*raise-.06*away+.24*lagX,
+      -.035*hip-.4*raise+.12*away+.016*swing*Math.cos(stride)-lagX*.26);
     bolt.position.z=.47*pulse.bolt+.62*rack;
     mag.rotation.set(.27*tilt+.12*away,.38*away,-.17*away);
     mag.position.set(-.83*away-.44*exchange,-2.61*away-.13*tilt+.04*lock-1.24*exchange,-.41*away+.08*tilt);
@@ -395,7 +392,7 @@ export function createViewModel(renderer:T.WebGLRenderer){
     smoke.visible=age<.32&&!heavy;
     if(smoke.visible){
       smoke.position.set(-.09-age*.52,.13+age*1.56,-4.91-age*1.8);
-      smoke.material.opacity=(.3+.19*heat)*(1-age/.32)**2;
+      smoke.material.opacity= .3*(1-age/.32)**2;
       smoke.material.rotation=(t-age)*17+age*1.2;
       smoke.scale.setScalar(1.26+age*4);
     }

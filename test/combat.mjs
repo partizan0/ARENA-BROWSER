@@ -16,7 +16,7 @@ for(const first of ['skill','shot']){
   assert.equal(chain.combo,1);
 }
 import {solids,spawns} from '../src/client/arena.ts';
-import {newSpray,punch,recover,dispersion,shotOffset,gunPulse} from '../src/client/recoil.ts';
+import {newSpray,punch,recover,dispersion,shotDirection,gunPulse} from '../src/client/recoil.ts';
 
 for(const fps of [24,30,60,90,120,144,240]){
   const gun=loadout(),s=newSpray(),shots=[];
@@ -24,27 +24,31 @@ for(const fps of [24,30,60,90,120,144,240]){
     const time=i/fps;
     recover(s,time,1/fps);
     if(!updateCombat(gun,time,true))continue;
-    if(!shots.length)assert.equal(dispersion(s,0,true,0),0);
-    shots.push(time);punch(s,time);
+    shots.push(time);punch(s,time,gun.triple);
+    const camera=new T.PerspectiveCamera(76,16/9,.04,420);
+    camera.position.y=1.62+Math.abs(Math.sin(time*4))*3;
+    camera.rotation.set(.22+s.rise,.5+s.side,0,'YXZ');
+    const ray=new T.Raycaster();
+    camera.updateMatrixWorld();
+    ray.setFromCamera(new T.Vector2(0,0),camera);
+    assert.ok(shotDirection(camera.quaternion).distanceTo(ray.ray.direction)<1e-10);
+    assert.equal(s.rise,0);assert.equal(s.side,0);
+    assert.equal(dispersion(gun.cat,15,false),0);
+    assert.equal(dispersion(gun.cat,10,true),0);
     if(shots.length===30)break;
   }
   assert.equal(shots.length,30);
   assert.ok(Math.abs(shots[29]-2.9)<=1/fps+1e-6);
-  assert.ok(s.rise>.04 && s.rise<.1 && s.heat>.8);
-  recover(s,3.5,1/fps);
-  assert.equal(s.rise,0);assert.equal(s.side,0);
-  assert.equal(dispersion(s,0,true,0),0);
-  assert.ok(dispersion(s,0,false,0)>dispersion(s,10,true,0));
-  const offset=shotOffset(.01,()=>.71);
-  assert.ok(Math.hypot(offset.x,offset.y)<=.01);
+  assert.equal(s.last,-10);
 }
-// The stock takes 17 ms to travel back, then returns before the next shot.
-assert.ok(gunPulse(0).back>0&&gunPulse(0).back<gunPulse(.017).back);
-assert.ok(gunPulse(.017).back>gunPulse(.04).back);
-assert.ok(Math.abs(gunPulse(.1).back)<.05);
-assert.ok(gunPulse(.022).lift>gunPulse(.09).lift);
+const kick=newSpray();
+punch(kick,0,true);recover(kick,.02,.02);
+assert.ok(kick.rise>0);
+assert.ok(gunPulse(.042).bolt>.99);
 assert.equal(gunPulse(.05).flash,0);
-console.log('OK: sustained cadence, recoil, spread and recovery at 24–240 FPS.');
+assert.equal(shotDamage(false,true),5);
+assert.equal(shotDamage(true,true),7);
+console.log('OK: 30 centered AK shots, no movement or jump spread, no recoil at 24–240 FPS.');
 
 const c=loadout();
 const control=triggerControl(), sniper=loadout();
@@ -126,15 +130,15 @@ for(const side of [0,1]){
   drone.trace(ray,1,0,true);
   assert.equal(c.rival,100);
   drone.trace(ray,dist,0,true);
-  assert.equal(c.rival,99);
+  assert.equal(c.rival,95);
   const head=drone.position.clone().add(new T.Vector3(0,.69,0));
   drone.trace(new T.Ray(eye,head.sub(eye).normalize()),dist,1);
-  assert.equal(c.rival,94);
+  assert.equal(c.rival,90);
   drone.trace(new T.Ray(eye,head),dist,2,true);
-  assert.equal(c.rival,87);
+  assert.equal(c.rival,83);
   c.cat=false;
   drone.trace(new T.Ray(eye,head),dist,3,true);
-  assert.equal(c.rival,82);
+  assert.equal(c.rival,78);
   damage(c,'player',500);
   assert.equal(c.player,0);
   assert.equal(updateCombat(c,1,true),false);

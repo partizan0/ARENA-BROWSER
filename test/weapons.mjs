@@ -22,7 +22,7 @@ for(let row=0;row<2;row++){
 for(let i=0;i<poses.length;i++)for(let k=0;k<2;k++){
  const [age,reload]=poses[i];r.setClearColor(0x414c61);r.clear();
  if(k)sg.draw(2,age,reload,0,false,false,cam,null,false,2,reload?0:age<1?2:3);
- else {ak.abilityPose(2,.016,5,false,true);ak.pose(2,.016,0,0,0,age,reload,0,0,0,false);ak.render()}
+ else {ak.abilityPose(2,.016,5,false);ak.pose(2,.016,0,0,0,age,reload,0,0,false);ak.render()}
  const x=36+i*620,y=160+k*490;
  ctx.drawImage(r.domElement,245,84,715,456,x,y,607,387);
  ctx.fillStyle='#fff';ctx.fillRect(x+198,y+156,3,3);

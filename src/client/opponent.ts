@@ -211,7 +211,8 @@ export function opponent(){
     if(snapshot?.phase===undefined)stride+=dt*Math.min(speed,12)*pi/(climbing?1.38:2.34);
     const impact=Math.exp(-15*(t-hurt)),land=Math.exp(-16*(t-landing));
     const sway=Math.sin(stride),bob=.045*walk*Math.abs(sway)-.104*land+.012*Math.sin(t*3);
-    const recoil=Math.exp(-age*(heavy?10:24)),catAge=t-slash;
+    const burst=Math.exp(-age*(heavy?10:24)),catAge=t-slash;
+    const recoil=gunType==='rifle'||gunType==='sniper'?0:burst;
     const slashing=catAge<claw.launch,cast=t-hook,stretch=cast<limit*2/reach.speed;
     const loading=clamp((t-reload)/reloadTime,0,1),tilt=rocket?0:smooth(loading,0,.22)-smooth(loading,.73,1);
     const stage=Number(loading>.19)+Number(loading>.63)+Number(loading>.81);
@@ -227,11 +228,11 @@ export function opponent(){
     halo.visible=t<stun;halo.rotation.set(1.35,t*6,.13);
     pig.position.y=.467+.038*Math.sin(t*11);
     gun.position.set(state.scoped?-.045:-.174,hero==='tocon'?1.065:state.scoped?1.429:1.23,.295-.127*recoil);
-    gun.rotation.set(-aimPitch-(heavy?.252:.098)*recoil+.54*tilt+(boost?.41:0),0,-.63*tilt-.08*walk*sway);
+    gun.rotation.set(-aimPitch-.252*recoil+.54*tilt+(boost?.41:0),0,-.63*tilt-.08*walk*sway);
     if(age<.095&&aim.lengthSq()){
       const local=a.copy(aim).applyQuaternion(q.copy(root.quaternion).invert());
       gun.rotation.y=Math.atan2(local.x,local.z);
-      gun.rotation.x=-Math.asin(clamp(local.y,-1,1))-(heavy?.252:.098)*recoil;
+      gun.rotation.x=-Math.asin(clamp(local.y,-1,1))-.252*recoil;
     }
     const cad=hero==='cadete',small=cad&&t<morph;
     robot.root.visible=cad&&!small;pet.root.visible=small;
@@ -248,8 +249,8 @@ export function opponent(){
     optic.visible=state.scoped;
     muzzle.position.z=rocket?.91:sg.visible?.86:.897;
     muzzle.visible=age<(heavy?.094:.066);
-    flash.scale.setScalar((heavy?1.27:.81)*(.74+recoil*.55));flash.material.rotation=shot*39;
-    flare.scale.setScalar(recoil+.4);
+    flash.scale.setScalar((heavy?1.27:.81)*(.74+burst*.55));flash.material.rotation=shot*39;
+    flare.scale.setScalar(burst+.4);
     caseMesh.visible=!cad&&age<.34&&gunType!=='rocket'&&gunType!=='shotgun';
     caseMesh.position.set(-.19-age*2,1.25+age*(2.7-8*age),.42-age*.55);
     caseMesh.rotation.set(age*23,age*13,age*31);

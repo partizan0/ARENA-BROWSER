@@ -1,6 +1,6 @@
 export const capacity=30, reloadTime=2.05, interval=.1;
 export const sniperCost=5, sniperInterval=.95;
-export const shotDamage=(head:boolean,catSniper=false)=>head?(catSniper?7:5):1;
+export const shotDamage=(head:boolean,catSniper=false)=>catSniper?(head?7:5):(head?5:1);
 export const shotgun={capacity:3,interval:.62,pellets:9};
 export const bonus=[0,0,2,4,5];
 export function loadout(triple=false,cat=!triple){

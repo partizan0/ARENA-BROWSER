@@ -29,7 +29,7 @@ import './style.css';
 import './select.css';
 import {selector} from './selector.ts';
 import {claw,roster,reach,type Character} from './characters.ts';
-import {newSpray, punch, recover, dispersion, shotOffset} from './recoil.ts';
+import {newSpray, punch, recover, dispersion, shotDirection} from './recoil.ts';
 
 const ui=(id:string)=>document.getElementById(id)!;
 import {lobby} from './lobby.ts';
@@ -493,20 +493,20 @@ function explode(id:number,pos:T.Vector3,dir:T.Vector3,t:number,hit:boolean,floo
   if(floor)dir=new T.Vector3(0,-1,0);
   hits.hit(t,pos,dir.clone().negate(),true,true,hit||arsenal.tracks.some(l=>l.box.distanceToPoint(pos)<.01));
 }
-function fire(t:number,spread:number,scoped:boolean){
+function fire(t:number,scoped:boolean){
   directions.length=0;
   shot=t;heavy=scoped;
   if(c.bow)audio.bow();else audio.shot(scoped,c.triple);
   if(c.triple){
     barrel=2-c.ammo;
     for(const pellet of pelletPattern(Math.random()*Math.PI))traceShot(t,pellet,false);
-  }else traceShot(t,shotOffset(scoped||c.bow?0:spread),scoped);
+  }else traceShot(t,undefined,scoped);
   front.send('fire',{dirs:directions,scoped,view:enemy.view});
-  if(!c.bow)punch(spray,t,scoped||c.triple);
+  punch(spray,t,c.triple);
 }
 const directions:number[][]=[];
-function traceShot(t:number,offset:{x:number,y:number},scoped:boolean){
-  const dir=new T.Vector3(offset.x,offset.y,-1).normalize().applyQuaternion(camera.quaternion);
+function traceShot(t:number,offset:{x:number,y:number}|undefined,scoped:boolean){
+  const dir=shotDirection(camera.quaternion,offset);
   if(front.online)directions.push(dir.toArray());
   const ray=new T.Ray(camera.position,dir),point=new T.Vector3();
   let distance=110,wall:T.Box3|undefined;
@@ -673,7 +673,7 @@ function frame(now:number){
     }
     localCue('claw');swipe(phase++);
   }
-  const spread=dispersion(spray,v,p.ground,0);
+  const spread=dispersion(c.cat,v,p.ground);
   const pull=controls.poll(aim);
   if(small){
     updateCombat(c,t,false);
@@ -685,7 +685,7 @@ function frame(now:number){
     }
   }else if(rockets){
     updateCombat(c,t,false);
-  }else if(updateCombat(c,t,pull&&!roundEnd&&!busy&&t-rocketShot>=.23,scoped))fire(t,spread,scoped);
+  }else if(updateCombat(c,t,pull&&!roundEnd&&!busy&&t-rocketShot>=.23,scoped))fire(t,scoped);
   else if(pull&&c.ready)front.send('reload');
   for(const [id,missile] of predicted){
     const {r,at}=missile;
@@ -737,8 +737,8 @@ function frame(now:number){
   const reloadPhase=Number(progress>.19)+Number(progress>.63)+Number(progress>.81);
   if(reloadPhase>reloadStage)audio.cue('reload');
   reloadStage=reloadPhase;
-  if(c.cat)model.pose(t,dt,zoom,v,p.vy,ageShot,progress,spray.heat,turnX,turnY,heavy);
-  const gap=4+Math.min(20,spread*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)))+spray.heat*3;
+  if(c.cat)model.pose(t,dt,zoom,v,p.vy,ageShot,progress,turnX,turnY,heavy);
+  const gap=4+Math.min(20,spread*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)));
   reticle.style.setProperty('--gap',Math.round(gap)+'px');
   drawHUD();
   animate(arenaTime);

@@ -19,7 +19,7 @@ for(let i=0;i<6;i++){
  gradient.addColorStop(0,'#20213b');gradient.addColorStop(1,i%2?'#994660':'#28738c');
  ctx.fillStyle=gradient;ctx.fillRect(x,y,640,336);
  renderer.setClearColor(0,0);renderer.clear();
- if(i===0){rifle.abilityPose(4,.016,3,false);rifle.pose(4,.016,0,0,0,3,0,0,0,0,false);rifle.render()}
+ if(i===0){rifle.abilityPose(4,.016,3,false);rifle.pose(4,.016,0,0,0,3,0,0,0,false);rifle.render()}
  if(i===1||i===5)elder.draw(4,3,i===5?.49:0,0,false,false,camera,null,false,0);
  if(i===2)bow(4,16/9,3,0,0,false,false,false);
  if(i===3)rocket(4,3,5,0,16/9);
